@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#059669" />
   <title>Untung Bersih Ojol</title>
-  <link id="pwa-manifest" rel="manifest" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="UntungOjol" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background-color: #f3f4f6; }
@@ -165,17 +170,12 @@
     import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
     import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // Inline PWA manifest
-    const manifestData = {
-      name: "Untung Bersih Ojol",
-      short_name: "UntungOjol",
-      start_url: ".",
-      display: "standalone",
-      background_color: "#f3f4f6",
-      theme_color: "#059669"
-    };
-    const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
-    document.getElementById("pwa-manifest").href = URL.createObjectURL(manifestBlob);
+    // Daftarkan Service Worker agar bisa di-install sebagai aplikasi (PWA)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
 
     const firebaseConfig = {
       apiKey: "AIzaSyCvPTmdFogmGtopwHKD-cXYsz_hDC_6qPA",
