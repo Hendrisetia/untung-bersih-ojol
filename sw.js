@@ -1,16 +1,6 @@
-const CACHE_NAME = "untung-ojol-v2";
-const ASSETS = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
+const CACHE_NAME = "untung-ojol-v3";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      for (const url of ASSETS) {
-        try {
-          await cache.add(url);
-        } catch (_) {}
-      }
-    })
-  );
   self.skipWaiting();
 });
 
