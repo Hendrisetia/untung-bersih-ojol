@@ -19,7 +19,7 @@
     <div class="max-w-md mx-auto flex justify-between items-center gap-2">
       <div class="min-w-0">
         <h1 class="text-lg font-bold tracking-tight truncate">Untung Bersih Ojol</h1>
-        <p class="text-xs text-emerald-100 truncate" id="status-db">Mode: Lokal (Demo)</p>
+        <p class="text-xs text-emerald-100 truncate" id="status-db">Menghubungkan ke Firebase...</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <input type="date" id="filter-date" class="bg-emerald-700 text-white text-xs px-2 py-1.5 rounded-lg border border-emerald-500 outline-none" />
@@ -159,9 +159,10 @@
 
   </main>
 
-  <!-- Firebase SDK (Modular v10) -->
+  <!-- Firebase SDK (Modular v10.12.2) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
     import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     // Inline PWA manifest
@@ -176,24 +177,25 @@
     const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
     document.getElementById("pwa-manifest").href = URL.createObjectURL(manifestBlob);
 
-    // =========================================================================
-    // 1. ISI DENGAN firebaseConfig DARI PROJECT FIREBASE TERPISAH KAMU
-    // =========================================================================
     const firebaseConfig = {
-      apiKey: "GANTI_DENGAN_API_KEY",
-      authDomain: "GANTI_DENGAN_AUTH_DOMAIN",
-      databaseURL: "GANTI_DENGAN_DATABASE_URL",
-      projectId: "GANTI_DENGAN_PROJECT_ID",
-      storageBucket: "GANTI_DENGAN_STORAGE_BUCKET",
-      messagingSenderId: "GANTI_DENGAN_SENDER_ID",
-      appId: "GANTI_DENGAN_APP_ID"
+      apiKey: "AIzaSyCvPTmdFogmGtopwHKD-cXYsz_hDC_6qPA",
+      authDomain: "ojol-profit-tracker.firebaseapp.com",
+      databaseURL: "https://ojol-profit-tracker-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "ojol-profit-tracker",
+      storageBucket: "ojol-profit-tracker.firebasestorage.app",
+      messagingSenderId: "21118924090",
+      appId: "1:21118924090:web:e388b9b8ec43dc6beccc03",
+      measurementId: "G-YB79ZMCE9B"
     };
 
     const DB_PATH = "untung_bersih_ojol";
-    const isFirebaseConfigured = firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("GANTI_DENGAN");
 
-    let db = null;
-    let txRef = null;
+    const app = initializeApp(firebaseConfig);
+    isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
+
+    const db = getDatabase(app);
+    const txRef = ref(db, DB_PATH);
+
     let allEntries = [];
     let selectedCat = "argo";
 
@@ -211,30 +213,16 @@
       food:  { label: "Makan / Pribadi", color: "text-rose-600", badge: "bg-rose-50 text-rose-700", sign: "-" }
     };
 
-    if (isFirebaseConfigured) {
-      const app = initializeApp(firebaseConfig);
-      db = getDatabase(app);
-      txRef = ref(db, DB_PATH);
-      statusEl.textContent = `RTDB: ${firebaseConfig.projectId} / ${DB_PATH}`;
+    statusEl.textContent = `RTDB: ${firebaseConfig.projectId} (asia-southeast1)`;
 
-      onValue(txRef, (snapshot) => {
-        const data = snapshot.val() || {};
-        allEntries = Object.entries(data).map(([id, val]) => ({ id, ...val }));
-        allEntries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        render();
-      }, (err) => {
-        statusEl.textContent = "RTDB Error: " + err.message;
-      });
-    } else {
-      const saved = localStorage.getItem("ojol_entries_local");
-      allEntries = saved ? JSON.parse(saved) : [];
+    onValue(txRef, (snapshot) => {
+      const data = snapshot.val() || {};
+      allEntries = Object.entries(data).map(([id, val]) => ({ id, ...val }));
+      allEntries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       render();
-    }
-
-    function saveLocal() {
-      localStorage.setItem("ojol_entries_local", JSON.stringify(allEntries));
-      render();
-    }
+    }, (err) => {
+      statusEl.textContent = "RTDB Error: " + err.message;
+    });
 
     document.querySelectorAll(".cat-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -265,26 +253,14 @@
         createdAt: Date.now()
       };
 
-      if (isFirebaseConfigured) {
-        await push(txRef, entry);
-      } else {
-        entry.id = "local_" + Date.now();
-        allEntries.unshift(entry);
-        saveLocal();
-      }
-
+      await push(txRef, entry);
       document.getElementById("tx-amount").value = "";
       document.getElementById("tx-note").value = "";
     });
 
     window.deleteEntry = async (id) => {
       if (!confirm("Hapus catatan ini?")) return;
-      if (isFirebaseConfigured) {
-        await remove(ref(db, `${DB_PATH}/${id}`));
-      } else {
-        allEntries = allEntries.filter((x) => x.id !== id);
-        saveLocal();
-      }
+      await remove(ref(db, `${DB_PATH}/${id}`));
     };
 
     document.getElementById("btn-export-csv").addEventListener("click", () => {
