@@ -20,7 +20,7 @@
     }
     .safe-pb { padding-bottom: calc(80px + env(safe-area-inset-bottom, 12px)); }
     .nav-safe-pb { padding-bottom: env(safe-area-inset-bottom, 8px); }
-    #spot-map { height: 240px; border-radius: 1rem; z-index: 1; }
+    #spot-map { height: 225px; border-radius: 1rem; z-index: 1; }
     .tab-panel { display: none; animation: fadeIn 0.18s ease-out; }
     .tab-panel.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -33,7 +33,7 @@
 </head>
 <body class="text-slate-800 safe-pb">
 
-  <!-- Toast Notifikasi -->
+  <!-- Toast -->
   <div id="toast" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
     Tersimpan!
   </div>
@@ -44,7 +44,7 @@
       <div class="min-w-0">
         <div class="flex items-center gap-2">
           <h1 class="text-base font-extrabold tracking-tight truncate">Untung Bersih Ojol</h1>
-          <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-300 shrink-0" title="Status Firebase"></span>
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-300 shrink-0"></span>
         </div>
         <p class="text-[11px] text-emerald-100 truncate" id="status-db">Menghubungkan...</p>
       </div>
@@ -53,7 +53,7 @@
           Install
         </button>
         <input type="date" id="filter-date" class="bg-white/15 text-white text-[11px] font-medium px-2 py-1.5 rounded-lg border border-white/25 outline-none" />
-        <button type="button" id="btn-export-csv" class="bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-white/20" title="Export CSV">
+        <button type="button" id="btn-export-csv" class="bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-white/20">
           CSV
         </button>
       </div>
@@ -62,11 +62,10 @@
 
   <main class="max-w-md mx-auto p-4">
 
-    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <!-- ==================== TAB 1: RINGKASAN ==================== -->
     <div id="tab-dashboard" class="tab-panel active space-y-4">
 
-      <!-- Hero Card: Uang Bersih di Kantong -->
-      <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 relative overflow-hidden">
+      <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
         <div class="text-center pb-4 border-b border-slate-100">
           <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
             Uang Bersih di Kantong
@@ -89,7 +88,6 @@
         </div>
       </section>
 
-      <!-- Celengan Servis -->
       <section class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-3.5 flex justify-between items-center shadow-sm">
         <div>
           <p class="text-xs font-extrabold text-amber-900">Celengan Servis (10% Argo)</p>
@@ -101,39 +99,25 @@
         </div>
       </section>
 
-      <!-- 4 Kategori -->
       <section class="grid grid-cols-2 gap-2.5">
         <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] text-emerald-600 font-bold">Argo / Bonus</p>
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          </div>
+          <p class="text-[11px] text-emerald-600 font-bold">Argo / Bonus</p>
           <p id="sum-argo" class="text-lg font-extrabold text-slate-800 mt-1">Rp 0</p>
         </div>
         <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] text-blue-600 font-bold">Bensin / Ops</p>
-            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-          </div>
+          <p class="text-[11px] text-blue-600 font-bold">Bensin / Ops</p>
           <p id="sum-ops" class="text-lg font-extrabold text-slate-800 mt-1">Rp 0</p>
         </div>
         <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] text-amber-600 font-bold">Perawatan Motor</p>
-            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          </div>
+          <p class="text-[11px] text-amber-600 font-bold">Perawatan Motor</p>
           <p id="sum-maint" class="text-lg font-extrabold text-slate-800 mt-1">Rp 0</p>
         </div>
         <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] text-rose-600 font-bold">Makan / Pribadi</p>
-            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-          </div>
+          <p class="text-[11px] text-rose-600 font-bold">Makan / Pribadi</p>
           <p id="sum-food" class="text-lg font-extrabold text-slate-800 mt-1">Rp 0</p>
         </div>
       </section>
 
-      <!-- Rekap Bulan -->
       <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
         <div class="flex justify-between items-center mb-3">
           <p class="text-xs font-extrabold text-slate-700">Rekap Bulan (<span id="month-label">-</span>)</p>
@@ -155,7 +139,6 @@
         </div>
       </section>
 
-      <!-- Riwayat -->
       <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
         <div class="flex justify-between items-center mb-3">
           <h3 class="text-sm font-extrabold text-slate-800">Riwayat Tanggal Dipilih</h3>
@@ -165,36 +148,26 @@
           <p class="text-xs text-slate-400 text-center py-6">Belum ada catatan di tanggal ini.</p>
         </div>
       </section>
-
     </div>
 
-    <!-- ==================== TAB 2: CATAT TRANSAKSI ==================== -->
+    <!-- ==================== TAB 2: CATAT ==================== -->
     <div id="tab-input" class="tab-panel space-y-4">
       <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
         <h3 class="text-base font-extrabold text-slate-800 mb-1">Catat Transaksi Cepat</h3>
-        <p class="text-xs text-slate-400 mb-4">Pilih kategori, masukkan nominal, lalu simpan.</p>
+        <p class="text-xs text-slate-400 mb-4">Ketik/pilih Merchant &amp; Spot—otomatis tersimpan saat order masuk.</p>
 
         <form id="tx-form" class="space-y-4">
           <div class="grid grid-cols-2 gap-2" id="category-buttons">
-            <button type="button" data-cat="argo" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition">
-              + Argo / Bonus
-            </button>
-            <button type="button" data-cat="ops" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition">
-              − Bensin / Ops
-            </button>
-            <button type="button" data-cat="maint" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition">
-              − Perawatan Motor
-            </button>
-            <button type="button" data-cat="food" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition">
-              − Makan / Pribadi
-            </button>
+            <button type="button" data-cat="argo" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition">+ Argo / Bonus</button>
+            <button type="button" data-cat="ops" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition">− Bensin / Ops</button>
+            <button type="button" data-cat="maint" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition">− Perawatan Motor</button>
+            <button type="button" data-cat="food" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition">− Makan / Pribadi</button>
           </div>
 
           <div>
             <label class="text-xs font-semibold text-slate-600">Nominal (Rp)</label>
             <input type="number" id="tx-amount" inputmode="numeric" required placeholder="0"
               class="w-full mt-1.5 px-4 py-3.5 rounded-2xl border border-slate-300 text-2xl font-black text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            <!-- Tombol Nominal Cepat -->
             <div class="flex flex-wrap gap-1.5 mt-2">
               <button type="button" data-add="10000" class="quick-amt text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">+10rb</button>
               <button type="button" data-add="15000" class="quick-amt text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">+15rb</button>
@@ -205,11 +178,24 @@
             </div>
           </div>
 
-          <div>
-            <label class="text-xs font-semibold text-slate-600">Spot Gacor (opsional)</label>
-            <select id="tx-spot" class="w-full mt-1.5 px-3 py-3 rounded-2xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <option value="">— Tanpa Spot —</option>
-            </select>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Merchant (otomatis)</label>
+              <input type="text" id="tx-merchant" list="merchant-datalist" placeholder="Mis. Nasi Padang Permata"
+                class="w-full mt-1.5 px-3 py-2.5 rounded-2xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <datalist id="merchant-datalist"></datalist>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Spot / Area (otomatis)</label>
+              <input type="text" id="tx-spot" list="spot-datalist" placeholder="Mis. Weleri / Montongsari"
+                class="w-full mt-1.5 px-3 py-2.5 rounded-2xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <datalist id="spot-datalist"></datalist>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-2xl border border-slate-200/70">
+            <span class="text-xs font-medium text-slate-600">Sertakan koordinat GPS saat simpan</span>
+            <input type="checkbox" id="tx-use-gps" checked class="w-4 h-4 accent-emerald-600" />
           </div>
 
           <div>
@@ -226,51 +212,45 @@
       </section>
     </div>
 
-    <!-- ==================== TAB 3: SPOT GACOR ==================== -->
+    <!-- ==================== TAB 3: SPOT GACOR & % ORDER ==================== -->
     <div id="tab-spots" class="tab-panel space-y-4">
       <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
-        <div class="flex justify-between items-center">
+        <div class="flex justify-between items-center gap-2">
           <div>
-            <h3 class="text-base font-extrabold text-slate-800">Peta Spot Gacor</h3>
-            <p class="text-[11px] text-slate-400">Ranking otomatis dari rata-rata argo</p>
+            <h3 class="text-base font-extrabold text-slate-800">Persentase &amp; Peta Spot</h3>
+            <p class="text-[11px] text-slate-400">Terisi otomatis dari order masuk</p>
           </div>
-          <select id="spot-slot-filter" class="text-xs font-semibold border border-slate-200 rounded-xl px-2.5 py-1.5 bg-slate-50">
-            <option value="all">Semua Jam</option>
-            <option value="Pagi">Pagi</option>
-            <option value="Siang">Siang</option>
-            <option value="Malam">Malam</option>
-          </select>
-        </div>
-
-        <div id="spot-map"></div>
-
-        <form id="spot-form" class="space-y-2 pt-1">
-          <div class="grid grid-cols-2 gap-2">
-            <input type="text" id="spot-name" required placeholder="Nama spot (mis. Pasar Weleri)"
-              class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            <select id="spot-slot" class="px-2.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white font-medium">
-              <option value="Pagi">Jam Pagi</option>
-              <option value="Siang">Jam Siang</option>
-              <option value="Malam">Jam Malam</option>
+          <div class="flex gap-1.5">
+            <select id="pct-scope" class="text-xs font-semibold border border-slate-200 rounded-xl px-2 py-1.5 bg-slate-50">
+              <option value="month">Bulan Ini</option>
+              <option value="day">Tanggal Ini</option>
+              <option value="all">Semua</option>
+            </select>
+            <select id="spot-slot-filter" class="text-xs font-semibold border border-slate-200 rounded-xl px-2 py-1.5 bg-slate-50">
+              <option value="all">Semua Jam</option>
+              <option value="Pagi">Pagi</option>
+              <option value="Siang">Siang</option>
+              <option value="Malam">Malam</option>
             </select>
           </div>
-          <div class="flex gap-2">
-            <input type="text" id="spot-coords" readonly placeholder="Tap peta atau pakai GPS"
-              class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-[11px] text-slate-600" />
-            <button type="button" id="btn-gps" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold shrink-0">
-              GPS
-            </button>
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">
-              + Spot
-            </button>
-          </div>
-        </form>
+        </div>
+        <div id="spot-map"></div>
       </section>
 
       <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-3">Peringkat Spot Gacor</h4>
-        <div id="spot-list" class="space-y-2">
-          <p class="text-xs text-slate-400 text-center py-4">Belum ada spot tersimpan.</p>
+        <div class="flex justify-between items-center mb-3">
+          <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">% Order per Spot</h4>
+          <span id="total-order-badge" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0 order</span>
+        </div>
+        <div id="spot-list" class="space-y-2.5">
+          <p class="text-xs text-slate-400 text-center py-4">Belum ada order masuk.</p>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-3">% Order per Merchant (Otomatis)</h4>
+        <div id="merchant-list" class="space-y-2.5">
+          <p class="text-xs text-slate-400 text-center py-4">Belum ada merchant tercatat.</p>
         </div>
       </section>
     </div>
@@ -300,9 +280,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
-    import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, push, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // Toast helper
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -312,7 +291,6 @@
       toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
-    // Tab Navigation
     const navBtns = document.querySelectorAll(".nav-btn");
     const panels = {
       dashboard: document.getElementById("tab-dashboard"),
@@ -328,13 +306,10 @@
         b.classList.toggle("text-slate-400", !active);
         b.classList.toggle("font-medium", !active);
       });
-      if (name === "spots") {
-        setTimeout(() => map.invalidateSize(), 120);
-      }
+      if (name === "spots") setTimeout(() => map.invalidateSize(), 120);
     }
     navBtns.forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
-    // PWA & Install Button
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
     }
@@ -353,7 +328,6 @@
       btnInstall.classList.add("hidden");
     });
 
-    // Firebase Config
     const firebaseConfig = {
       apiKey: "AIzaSyCvPTmdFogmGtopwHKD-cXYsz_hDC_6qPA",
       authDomain: "ojol-profit-tracker.firebaseapp.com",
@@ -366,19 +340,21 @@
     };
 
     const TX_PATH = "untung_bersih_ojol";
-    const SPOT_PATH = "spot_gacor";
+    const SPOT_AUTO_PATH = "spots_auto";
+    const MERCHANT_AUTO_PATH = "merchants_auto";
 
     const app = initializeApp(firebaseConfig);
     isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
 
     const db = getDatabase(app);
     const txRef = ref(db, TX_PATH);
-    const spotRef = ref(db, SPOT_PATH);
+    const spotAutoRef = ref(db, SPOT_AUTO_PATH);
+    const merchantAutoRef = ref(db, MERCHANT_AUTO_PATH);
 
     let allEntries = [];
-    let allSpots = [];
+    let autoSpots = {};
+    let autoMerchants = {};
     let selectedCat = "argo";
-    let pickedCoords = null;
 
     const statusEl = document.getElementById("status-db");
     const statusDot = document.getElementById("status-dot");
@@ -387,6 +363,13 @@
     dateInput.value = todayStr;
 
     const formatRp = (n) => "Rp " + (Number(n) || 0).toLocaleString("id-ID");
+    const slugKey = (s) => String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "umum";
+    const getSlotFromTs = (ts) => {
+      const h = new Date(ts || Date.now()).getHours();
+      if (h < 11) return "Pagi";
+      if (h < 17) return "Siang";
+      return "Malam";
+    };
 
     const catMeta = {
       argo:  { label: "Argo / Bonus", color: "text-emerald-600", badge: "bg-emerald-50 text-emerald-700", sign: "+" },
@@ -395,32 +378,10 @@
       food:  { label: "Makan / Pribadi", color: "text-rose-600", badge: "bg-rose-50 text-rose-700", sign: "-" }
     };
 
-    // Leaflet Map
     const map = L.map("spot-map").setView([-6.974, 110.072], 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OSM" }).addTo(map);
     const markersLayer = L.layerGroup().addTo(map);
-    let pickMarker = null;
 
-    function setPickMarker(lat, lng) {
-      pickedCoords = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
-      document.getElementById("spot-coords").value = `${pickedCoords.lat}, ${pickedCoords.lng}`;
-      if (pickMarker) map.removeLayer(pickMarker);
-      pickMarker = L.circleMarker([pickedCoords.lat, pickedCoords.lng], { radius: 8, color: "#059669", fillOpacity: 0.85 }).addTo(map);
-    }
-
-    map.on("click", (e) => setPickMarker(e.latlng.lat, e.latlng.lng));
-
-    document.getElementById("btn-gps").addEventListener("click", () => {
-      if (!navigator.geolocation) return showToast("GPS tidak didukung browser.");
-      showToast("Mencari lokasi GPS...");
-      navigator.geolocation.getCurrentPosition((pos) => {
-        setPickMarker(pos.coords.latitude, pos.coords.longitude);
-        map.setView([pos.coords.latitude, pos.coords.longitude], 15);
-        showToast("Lokasi GPS berhasil diambil");
-      }, () => showToast("Gagal mengambil GPS"));
-    });
-
-    // Firebase Realtime Listeners
     onValue(txRef, (snap) => {
       statusEl.textContent = "Online · ojol-profit-tracker";
       statusDot.className = "w-2 h-2 rounded-full bg-emerald-200 shrink-0";
@@ -433,13 +394,40 @@
       statusDot.className = "w-2 h-2 rounded-full bg-rose-400 shrink-0";
     });
 
-    onValue(spotRef, (snap) => {
-      const data = snap.val() || {};
-      allSpots = Object.entries(data).map(([id, val]) => ({ id, ...val }));
-      renderSpots();
+    onValue(spotAutoRef, (snap) => {
+      autoSpots = snap.val() || {};
+      syncDatalists();
+      renderAnalytics();
     });
 
-    // Category Toggle
+    onValue(merchantAutoRef, (snap) => {
+      autoMerchants = snap.val() || {};
+      syncDatalists();
+      renderAnalytics();
+    });
+
+    function syncDatalists() {
+      const spotList = document.getElementById("spot-datalist");
+      const merchantList = document.getElementById("merchant-datalist");
+      spotList.innerHTML = Object.values(autoSpots)
+        .map((s) => `<option value="${s.name}">`)
+        .join("");
+      merchantList.innerHTML = Object.values(autoMerchants)
+        .map((m) => `<option value="${m.name}">`)
+        .join("");
+    }
+
+    function getCurrentCoords() {
+      return new Promise((resolve) => {
+        if (!document.getElementById("tx-use-gps").checked || !navigator.geolocation) return resolve(null);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) }),
+          () => resolve(null),
+          { timeout: 2500 }
+        );
+      });
+    }
+
     document.querySelectorAll(".cat-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         selectedCat = btn.dataset.cat;
@@ -456,57 +444,67 @@
       });
     });
 
-    // Quick Amount Buttons
     document.querySelectorAll(".quick-amt").forEach((btn) => {
       btn.addEventListener("click", () => {
         const input = document.getElementById("tx-amount");
-        const cur = parseInt(input.value, 10) || 0;
-        input.value = cur + parseInt(btn.dataset.add, 10);
+        input.value = (parseInt(input.value, 10) || 0) + parseInt(btn.dataset.add, 10);
       });
     });
     document.getElementById("btn-clear-amt").addEventListener("click", () => {
       document.getElementById("tx-amount").value = "";
     });
 
-    // Submit Transaction
     document.getElementById("tx-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const amount = parseInt(document.getElementById("tx-amount").value, 10);
+      const merchant = document.getElementById("tx-merchant").value.trim();
+      const spot = document.getElementById("tx-spot").value.trim();
       const note = document.getElementById("tx-note").value.trim();
-      const spot = document.getElementById("tx-spot").value;
       const date = dateInput.value || todayStr;
       if (!amount || amount <= 0) return showToast("Masukkan nominal valid");
+
+      const now = Date.now();
+      const slot = getSlotFromTs(now);
+      const coords = await getCurrentCoords();
 
       await push(txRef, {
         date,
         category: selectedCat,
         amount,
+        merchant: merchant || null,
         spot: spot || null,
-        note: note || catMeta[selectedCat].label,
-        createdAt: Date.now()
+        slot,
+        coords,
+        note: note || merchant || spot || catMeta[selectedCat].label,
+        createdAt: now
       });
+
+      // Auto-isi Merchant & Spot ke master RTDB saat order/transaksi masuk
+      if (merchant) {
+        const mKey = slugKey(merchant);
+        const prevM = autoMerchants[mKey] || {};
+        await set(ref(db, `${MERCHANT_AUTO_PATH}/${mKey}`), {
+          name: prevM.name || merchant,
+          lastSpot: spot || prevM.lastSpot || null,
+          lastSeen: now
+        });
+      }
+      if (spot) {
+        const sKey = slugKey(spot);
+        const prevS = autoSpots[sKey] || {};
+        await set(ref(db, `${SPOT_AUTO_PATH}/${sKey}`), {
+          name: prevS.name || spot,
+          slot: prevS.slot || slot,
+          lat: coords ? coords.lat : (prevS.lat ?? -6.974),
+          lng: coords ? coords.lng : (prevS.lng ?? 110.072),
+          lastSeen: now
+        });
+      }
+
       document.getElementById("tx-amount").value = "";
       document.getElementById("tx-note").value = "";
-      showToast("Catatan berhasil disimpan!");
+      showToast("Tersimpan & Spot/Merchant diupdate!");
       switchTab("dashboard");
-    });
-
-    // Submit Spot
-    document.getElementById("spot-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = document.getElementById("spot-name").value.trim();
-      const slot = document.getElementById("spot-slot").value;
-      if (!name) return;
-
-      await push(spotRef, {
-        name,
-        slot,
-        lat: pickedCoords ? pickedCoords.lat : -6.974,
-        lng: pickedCoords ? pickedCoords.lng : 110.072,
-        createdAt: Date.now()
-      });
-      document.getElementById("spot-name").value = "";
-      showToast("Spot Gacor ditambahkan!");
     });
 
     window.deleteEntry = async (id) => {
@@ -515,33 +513,31 @@
       showToast("Catatan dihapus");
     };
 
-    window.deleteSpot = async (id) => {
-      if (!confirm("Hapus spot ini?")) return;
-      await remove(ref(db, `${SPOT_PATH}/${id}`));
-      showToast("Spot dihapus");
-    };
-
-    window.selectSpotForTx = (name, lat, lng) => {
+    window.focusSpot = (name, lat, lng) => {
       document.getElementById("tx-spot").value = name;
       map.setView([lat, lng], 15);
-      showToast(`Spot "${name}" dipilih untuk transaksi`);
-      switchTab("input");
+      showToast(`Spot "${name}" siap dipakai di form Catat`);
     };
 
-    document.getElementById("spot-slot-filter").addEventListener("change", renderSpots);
+    window.focusMerchant = (name, lastSpot) => {
+      document.getElementById("tx-merchant").value = name;
+      if (lastSpot) document.getElementById("tx-spot").value = lastSpot;
+      switchTab("input");
+      showToast(`Merchant "${name}" dipilih`);
+    };
 
-    // Export CSV
+    document.getElementById("pct-scope").addEventListener("change", renderAnalytics);
+    document.getElementById("spot-slot-filter").addEventListener("change", renderAnalytics);
+
     document.getElementById("btn-export-csv").addEventListener("click", () => {
       if (!allEntries.length) return showToast("Belum ada data untuk export");
-      const rows = [["id", "date", "category", "spot", "amount", "note"]];
+      const rows = [["id", "date", "category", "merchant", "spot", "slot", "amount", "note"]];
       allEntries.forEach((x) => {
-        const safeNote = `"${String(x.note || "").replaceAll('"', '""')}"`;
-        const safeSpot = `"${String(x.spot || "").replaceAll('"', '""')}"`;
-        rows.push([x.id, x.date, x.category, safeSpot, x.amount, safeNote]);
+        const esc = (v) => `"${String(v || "").replaceAll('"', '""')}"`;
+        rows.push([x.id, x.date, x.category, esc(x.merchant), esc(x.spot), x.slot || "", x.amount, esc(x.note)]);
       });
-      const csv = rows.map((r) => r.join(",")).join("\n");
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" }));
       a.download = `untung-bersih-ojol-${dateInput.value || todayStr}.csv`;
       a.click();
       showToast("CSV diunduh");
@@ -549,59 +545,109 @@
 
     dateInput.addEventListener("change", render);
 
-    function renderSpots() {
+    function renderAnalytics() {
+      const targetDate = dateInput.value || todayStr;
+      const targetMonth = targetDate.slice(0, 7);
+      const scope = document.getElementById("pct-scope").value;
       const slotFilter = document.getElementById("spot-slot-filter").value;
-      const selectEl = document.getElementById("tx-spot");
-      const currentVal = selectEl.value;
-      selectEl.innerHTML = `<option value="">— Tanpa Spot —</option>` + allSpots
-        .map((s) => `<option value="${s.name}">${s.name} (${s.slot})</option>`)
-        .join("");
-      if (currentVal) selectEl.value = currentVal;
 
-      const stats = {};
-      allEntries.forEach((x) => {
-        if (x.category === "argo" && x.spot) {
-          stats[x.spot] = stats[x.spot] || { total: 0, count: 0 };
-          stats[x.spot].total += Number(x.amount) || 0;
-          stats[x.spot].count += 1;
-        }
+      const scopedOrders = allEntries.filter((x) => {
+        if (x.category !== "argo") return false;
+        if (scope === "day" && x.date !== targetDate) return false;
+        if (scope === "month" && !String(x.date || "").startsWith(targetMonth)) return false;
+        if (slotFilter !== "all" && (x.slot || getSlotFromTs(x.createdAt)) !== slotFilter) return false;
+        return true;
       });
 
-      const filtered = allSpots
-        .filter((s) => slotFilter === "all" || s.slot === slotFilter)
+      const totalOrders = scopedOrders.length;
+      document.getElementById("total-order-badge").textContent = `${totalOrders} order`;
+
+      // Persentase Spot
+      const spotStats = {};
+      scopedOrders.forEach((x) => {
+        const sName = (x.spot || "Tanpa Spot").trim();
+        const sKey = slugKey(sName);
+        spotStats[sKey] = spotStats[sKey] || { key: sKey, name: sName, count: 0, total: 0 };
+        spotStats[sKey].count += 1;
+        spotStats[sKey].total += Number(x.amount) || 0;
+      });
+
+      const spotRows = Object.values(spotStats)
         .map((s) => {
-          const st = stats[s.name] || { total: 0, count: 0 };
-          const avg = st.count ? Math.round(st.total / st.count) : 0;
-          return { ...s, avg, count: st.count };
+          const meta = autoSpots[s.key] || {};
+          return {
+            ...s,
+            pct: totalOrders ? Math.round((s.count / totalOrders) * 100) : 0,
+            avg: s.count ? Math.round(s.total / s.count) : 0,
+            lat: meta.lat ?? -6.974,
+            lng: meta.lng ?? 110.072,
+            slot: meta.slot || ""
+          };
         })
-        .sort((a, b) => b.avg - a.avg || b.count - a.count);
+        .sort((a, b) => b.pct - a.pct || b.avg - a.avg);
 
       markersLayer.clearLayers();
-      filtered.forEach((s, idx) => {
-        L.marker([s.lat || -6.974, s.lng || 110.072])
-          .bindPopup(`<b>#${idx + 1} ${s.name}</b><br/>${s.slot} · Rata² ${formatRp(s.avg)}`)
+      spotRows.forEach((s, i) => {
+        if (s.key === "umum") return;
+        L.marker([s.lat, s.lng])
+          .bindPopup(`<b>#${i + 1} ${s.name}</b><br/>${s.pct}% order (${s.count}/${totalOrders}) · Rata² ${formatRp(s.avg)}`)
           .addTo(markersLayer);
       });
 
-      const listEl = document.getElementById("spot-list");
-      if (!filtered.length) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Belum ada spot tersimpan.</p>`;
-        return;
-      }
+      const spotListEl = document.getElementById("spot-list");
+      spotListEl.innerHTML = spotRows.length
+        ? spotRows.map((s, i) => `
+            <button type="button" onclick="focusSpot('${s.name.replaceAll("'", "\\'")}', ${s.lat}, ${s.lng})" class="w-full text-left p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-extrabold text-slate-800 truncate">#${i + 1} ${s.name} <span class="text-[10px] font-medium text-slate-400">${s.slot}</span></span>
+                <span class="font-black text-emerald-700 shrink-0">${s.pct}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-600 rounded-full" style="width:${s.pct}%"></div>
+              </div>
+              <p class="text-[10px] text-slate-500">${s.count} dari ${totalOrders} order · Rata² argo ${formatRp(s.avg)}</p>
+            </button>
+          `).join("")
+        : `<p class="text-xs text-slate-400 text-center py-4">Belum ada order masuk.</p>`;
 
-      listEl.innerHTML = filtered.map((s, idx) => `
-        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100 gap-2">
-          <button type="button" onclick="selectSpotForTx('${s.name.replaceAll("'", "\\'")}', ${s.lat || -6.974}, ${s.lng || 110.072})" class="text-left min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-black px-1.5 py-0.5 rounded-md ${idx === 0 ? "bg-amber-200 text-amber-900" : "bg-emerald-100 text-emerald-800"}">#${idx + 1}</span>
-              <span class="text-xs font-extrabold text-slate-800 truncate">${s.name}</span>
-              <span class="text-[10px] font-semibold text-slate-400">${s.slot}</span>
-            </div>
-            <p class="text-[11px] text-slate-500 mt-0.5">Rata² argo: <strong class="text-emerald-700">${formatRp(s.avg)}</strong> · ${s.count} order</p>
-          </button>
-          <button type="button" onclick="deleteSpot('${s.id}')" class="text-xs text-slate-400 hover:text-rose-600 p-1">✕</button>
-        </div>
-      `).join("");
+      // Persentase Merchant
+      const mStats = {};
+      scopedOrders.forEach((x) => {
+        if (!x.merchant) return;
+        const mName = x.merchant.trim();
+        const mKey = slugKey(mName);
+        mStats[mKey] = mStats[mKey] || { key: mKey, name: mName, count: 0, total: 0 };
+        mStats[mKey].count += 1;
+        mStats[mKey].total += Number(x.amount) || 0;
+      });
+
+      const mRows = Object.values(mStats)
+        .map((m) => {
+          const meta = autoMerchants[m.key] || {};
+          return {
+            ...m,
+            pct: totalOrders ? Math.round((m.count / totalOrders) * 100) : 0,
+            avg: m.count ? Math.round(m.total / m.count) : 0,
+            lastSpot: meta.lastSpot || ""
+          };
+        })
+        .sort((a, b) => b.pct - a.pct || b.count - a.count);
+
+      const merchantListEl = document.getElementById("merchant-list");
+      merchantListEl.innerHTML = mRows.length
+        ? mRows.map((m) => `
+            <button type="button" onclick="focusMerchant('${m.name.replaceAll("'", "\\'")}', '${(m.lastSpot || "").replaceAll("'", "\\'")}')" class="w-full text-left p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-extrabold text-slate-800 truncate">${m.name}</span>
+                <span class="font-black text-teal-700 shrink-0">${m.pct}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-teal-600 rounded-full" style="width:${m.pct}%"></div>
+              </div>
+              <p class="text-[10px] text-slate-500">${m.count} order · Rata² ${formatRp(m.avg)}${m.lastSpot ? ` · Spot: ${m.lastSpot}` : ""}</p>
+            </button>
+          `).join("")
+        : `<p class="text-xs text-slate-400 text-center py-4">Belum ada merchant tercatat.</p>`;
     }
 
     function render() {
@@ -663,20 +709,22 @@
       const listEl = document.getElementById("tx-list");
       if (dayEntries.length === 0) {
         listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada catatan di tanggal ini.</p>`;
-        renderSpots();
+        renderAnalytics();
         return;
       }
 
       listEl.innerHTML = dayEntries.map((item) => {
         const meta = catMeta[item.category] || catMeta.ops;
         const time = item.createdAt ? new Date(item.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
-        const spotBadge = item.spot ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">${item.spot}</span>` : "";
+        const mBadge = item.merchant ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-50 text-teal-800">${item.merchant}</span>` : "";
+        const sBadge = item.spot ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">${item.spot}</span>` : "";
         return `
           <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${meta.badge}">${meta.label}</span>
-                ${spotBadge}
+                ${mBadge}
+                ${sBadge}
                 <span class="text-[10px] text-slate-400">${time}</span>
               </div>
               <p class="text-xs font-semibold text-slate-700 truncate mt-1">${item.note}</p>
@@ -689,7 +737,7 @@
         `;
       }).join("");
 
-      renderSpots();
+      renderAnalytics();
     }
   </script>
 </body>
