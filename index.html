@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#059669" />
+  <meta name="theme-color" content="#EE4D2D" />
   <title>Untung Bersih Ojol</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
@@ -13,199 +13,229 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
+    :root {
+      --shopee: #EE4D2D;
+      --shopee-dark: #D73211;
+      --shopee-soft: #FFF2EE;
+    }
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #f1f5f9;
+      background-color: #F5F5F5;
+      color: #222222;
       -webkit-tap-highlight-color: transparent;
     }
-    .safe-pb { padding-bottom: calc(80px + env(safe-area-inset-bottom, 12px)); }
+    .safe-pb { padding-bottom: calc(82px + env(safe-area-inset-bottom, 12px)); }
     .nav-safe-pb { padding-bottom: env(safe-area-inset-bottom, 8px); }
-    #spot-map { height: 225px; border-radius: 1rem; z-index: 1; }
-    .tab-panel { display: none; animation: fadeIn 0.18s ease-out; }
+    #spot-map { height: 220px; border-radius: 0.5rem; z-index: 1; }
+    .tab-panel { display: none; animation: spFade 0.16s ease-out; }
     .tab-panel.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spFade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
     #toast {
-      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(20px);
-      opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 50;
+      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(18px);
+      opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 50;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
-<body class="text-slate-800 safe-pb">
+<body class="safe-pb">
 
   <!-- Toast -->
-  <div id="toast" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
-    Tersimpan!
+  <div id="toast" class="bg-[#222222]/95 text-white text-xs font-semibold px-4 py-2.5 rounded shadow-lg whitespace-nowrap">
+    Tersimpan
   </div>
 
-  <!-- Header -->
-  <header class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 py-3.5 shadow-md sticky top-0 z-30">
-    <div class="max-w-md mx-auto flex justify-between items-center gap-2">
+  <!-- Header Shopee -->
+  <header class="bg-gradient-to-b from-[#EE4D2D] to-[#FF6633] text-white sticky top-0 z-30 shadow-sm">
+    <div class="max-w-md mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
       <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h1 class="text-base font-extrabold tracking-tight truncate">Untung Bersih Ojol</h1>
-          <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-300 shrink-0"></span>
+        <div class="flex items-center gap-1.5">
+          <span class="bg-white text-[#EE4D2D] text-[10px] font-black px-1.5 py-0.5 rounded-sm tracking-tight">SP</span>
+          <h1 class="text-sm font-extrabold tracking-tight truncate">Untung Bersih Ojol</h1>
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-200 shrink-0"></span>
         </div>
-        <p class="text-[11px] text-emerald-100 truncate" id="status-db">Menghubungkan...</p>
+        <p class="text-[10px] text-white/85 truncate mt-0.5" id="status-db">Menghubungkan...</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" id="btn-install" class="hidden bg-amber-400 text-amber-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow">
-          Install
+        <button type="button" id="btn-install" class="hidden bg-white text-[#EE4D2D] text-[10px] font-black px-2 py-1 rounded-sm shadow-sm">
+          INSTALL
         </button>
-        <input type="date" id="filter-date" class="bg-white/15 text-white text-[11px] font-medium px-2 py-1.5 rounded-lg border border-white/25 outline-none" />
-        <button type="button" id="btn-export-csv" class="bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-white/20">
+        <input type="date" id="filter-date" class="bg-black/15 text-white text-[10px] font-semibold px-1.5 py-1 rounded-sm border border-white/30 outline-none" />
+        <button type="button" id="btn-export-csv" class="bg-white text-[#EE4D2D] text-[10px] font-extrabold px-2 py-1 rounded-sm">
           CSV
         </button>
       </div>
     </div>
+    <!-- Sub-bar ala voucher/flash strip -->
+    <div class="bg-[#FFF2EE] text-[#EE4D2D] border-t border-[#EE4D2D]/15">
+      <div class="max-w-md mx-auto px-3.5 py-1.5 flex items-center justify-between text-[10px] font-bold">
+        <span>CELENGAN SERVIS 10%</span>
+        <span id="strip-saving">Hari ini: Rp 0 · Total: Rp 0</span>
+      </div>
+    </div>
   </header>
 
-  <main class="max-w-md mx-auto p-4">
+  <main class="max-w-md mx-auto px-3 pt-3 space-y-2.5">
 
     <!-- ==================== TAB 1: RINGKASAN ==================== -->
-    <div id="tab-dashboard" class="tab-panel active space-y-4">
+    <div id="tab-dashboard" class="tab-panel active space-y-2.5">
 
-      <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-        <div class="text-center pb-4 border-b border-slate-100">
-          <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-            Uang Bersih di Kantong
-          </span>
-          <h2 id="net-pocket" class="text-4xl font-black text-emerald-600 mt-2 tracking-tight">Rp 0</h2>
-          <p class="text-[11px] text-slate-400 mt-1">Argo − (Operasional + Perawatan + Makan)</p>
+      <!-- Hero Saldo Bersih -->
+      <section class="bg-white rounded-md border border-[#EAEAEA] overflow-hidden">
+        <div class="bg-gradient-to-r from-[#EE4D2D] to-[#F53D2D] px-4 py-2 flex items-center justify-between text-white">
+          <span class="text-[11px] font-extrabold uppercase tracking-wide">Uang Bersih di Kantong</span>
+          <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-sm font-semibold">NET CASH</span>
         </div>
-
-        <div class="grid grid-cols-2 gap-3 pt-4 text-center">
-          <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100">
-            <p class="text-[11px] text-slate-500 font-medium">Untung Harian</p>
-            <p id="net-daily" class="text-sm font-extrabold text-slate-800 mt-0.5">Rp 0</p>
-            <p class="text-[10px] text-slate-400">Argo − Bensin/Ops</p>
+        <div class="p-4 text-center border-b border-[#F0F0F0]">
+          <h2 id="net-pocket" class="text-3xl font-black text-[#EE4D2D] tracking-tight">Rp 0</h2>
+          <p class="text-[10px] text-[#757575] mt-1">Argo − (Operasional + Perawatan + Makan)</p>
+        </div>
+        <div class="grid grid-cols-2 divide-x divide-[#F0F0F0] text-center">
+          <div class="p-3">
+            <p class="text-[10px] text-[#757575] font-medium">Untung Harian</p>
+            <p id="net-daily" class="text-sm font-extrabold text-[#222222] mt-0.5">Rp 0</p>
+            <p class="text-[9px] text-[#999999]">Argo − Bensin/Ops</p>
           </div>
-          <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100">
-            <p class="text-[11px] text-slate-500 font-medium">Setelah Perawatan</p>
-            <p id="net-maintenance" class="text-sm font-extrabold text-slate-800 mt-0.5">Rp 0</p>
-            <p class="text-[10px] text-slate-400">Untung − Servis</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-3.5 flex justify-between items-center shadow-sm">
-        <div>
-          <p class="text-xs font-extrabold text-amber-900">Celengan Servis (10% Argo)</p>
-          <p class="text-[11px] text-amber-700 mt-0.5">Sisihan hari ini: <span id="saving-today" class="font-bold">Rp 0</span></p>
-        </div>
-        <div class="text-right">
-          <p class="text-[10px] text-amber-700 font-medium">Total Akumulasi</p>
-          <p id="saving-total" class="text-base font-black text-amber-900">Rp 0</p>
-        </div>
-      </section>
-
-      <section class="grid grid-cols-2 gap-2.5">
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-[11px] text-emerald-600 font-bold">Argo / Bonus</p>
-          <p id="sum-argo" class="text-lg font-extrabold text-slate-800 mt-1">Rp 0</p>
-        </div>
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-[11px] text-blue-600 font-bold">Bensin / Ops</p>
-          <p id="sum-ops" class="text-lg font-extrabold text-slate-800 mt-1">Rp 0</p>
-        </div>
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-[11px] text-amber-600 font-bold">Perawatan Motor</p>
-          <p id="sum-maint" class="text-lg font-extrabold text-slate-800 mt-1">Rp 0</p>
-        </div>
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-[11px] text-rose-600 font-bold">Makan / Pribadi</p>
-          <p id="sum-food" class="text-lg font-extrabold text-slate-800 mt-1">Rp 0</p>
-        </div>
-      </section>
-
-      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <div class="flex justify-between items-center mb-3">
-          <p class="text-xs font-extrabold text-slate-700">Rekap Bulan (<span id="month-label">-</span>)</p>
-          <p id="month-pocket" class="text-sm font-black text-emerald-600">Rp 0</p>
-        </div>
-        <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
-          <div class="bg-slate-50 rounded-xl p-2.5">
-            <p class="text-slate-400">Argo</p>
-            <p id="month-argo" class="font-bold text-slate-800 mt-0.5">Rp 0</p>
-          </div>
-          <div class="bg-slate-50 rounded-xl p-2.5">
-            <p class="text-slate-400">Ops + Servis</p>
-            <p id="month-motor" class="font-bold text-slate-800 mt-0.5">Rp 0</p>
-          </div>
-          <div class="bg-slate-50 rounded-xl p-2.5">
-            <p class="text-slate-400">Makan</p>
-            <p id="month-food" class="font-bold text-slate-800 mt-0.5">Rp 0</p>
+          <div class="p-3">
+            <p class="text-[10px] text-[#757575] font-medium">Setelah Perawatan</p>
+            <p id="net-maintenance" class="text-sm font-extrabold text-[#222222] mt-0.5">Rp 0</p>
+            <p class="text-[9px] text-[#999999]">Untung − Servis</p>
           </div>
         </div>
       </section>
 
-      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="text-sm font-extrabold text-slate-800">Riwayat Tanggal Dipilih</h3>
-          <span id="tx-count" class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0 item</span>
+      <!-- Grid 4 Kategori (Ala Kategori Shopee) -->
+      <section class="bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-extrabold text-[#222222]">Rincian Kategori Hari Ini</h3>
+          <span class="text-[10px] text-[#EE4D2D] font-bold">4 KATEGORI</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="border border-[#F0F0F0] rounded-sm p-2.5 bg-[#FAFAFA]">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold text-[#222222]">Argo / Bonus</span>
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-700">+IN</span>
+            </div>
+            <p id="sum-argo" class="text-base font-black text-emerald-600 mt-1">Rp 0</p>
+          </div>
+          <div class="border border-[#F0F0F0] rounded-sm p-2.5 bg-[#FAFAFA]">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold text-[#222222]">Bensin / Ops</span>
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-[#FFF2EE] text-[#EE4D2D]">-OPS</span>
+            </div>
+            <p id="sum-ops" class="text-base font-black text-[#222222] mt-1">Rp 0</p>
+          </div>
+          <div class="border border-[#F0F0F0] rounded-sm p-2.5 bg-[#FAFAFA]">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold text-[#222222]">Perawatan Motor</span>
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-800">-SRV</span>
+            </div>
+            <p id="sum-maint" class="text-base font-black text-amber-700 mt-1">Rp 0</p>
+          </div>
+          <div class="border border-[#F0F0F0] rounded-sm p-2.5 bg-[#FAFAFA]">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold text-[#222222]">Makan / Pribadi</span>
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-rose-50 text-rose-700">-F&amp;B</span>
+            </div>
+            <p id="sum-food" class="text-base font-black text-rose-600 mt-1">Rp 0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rekap Bulanan -->
+      <section class="bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-xs font-extrabold text-[#222222]">Rekap Bulan <span id="month-label" class="text-[#757575] font-semibold">-</span></p>
+          <p id="month-pocket" class="text-xs font-black text-[#EE4D2D]">Rp 0</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#FFF2EE]/60 border border-[#EE4D2D]/15 rounded-sm p-2">
+            <p class="text-[9px] text-[#757575] font-semibold">ARGO</p>
+            <p id="month-argo" class="text-xs font-extrabold text-[#222222] mt-0.5">Rp 0</p>
+          </div>
+          <div class="bg-[#FAFAFA] border border-[#EFEFEF] rounded-sm p-2">
+            <p class="text-[9px] text-[#757575] font-semibold">OPS + SERVIS</p>
+            <p id="month-motor" class="text-xs font-extrabold text-[#222222] mt-0.5">Rp 0</p>
+          </div>
+          <div class="bg-[#FAFAFA] border border-[#EFEFEF] rounded-sm p-2">
+            <p class="text-[9px] text-[#757575] font-semibold">MAKAN</p>
+            <p id="month-food" class="text-xs font-extrabold text-[#222222] mt-0.5">Rp 0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Riwayat Transaksi -->
+      <section class="bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-xs font-extrabold text-[#222222]">Riwayat Transaksi</h3>
+          <span id="tx-count" class="text-[10px] font-bold text-[#EE4D2D] bg-[#FFF2EE] px-2 py-0.5 rounded-sm">0 item</span>
         </div>
         <div id="tx-list" class="space-y-2">
-          <p class="text-xs text-slate-400 text-center py-6">Belum ada catatan di tanggal ini.</p>
+          <p class="text-xs text-[#888888] text-center py-5">Belum ada catatan di tanggal ini.</p>
         </div>
       </section>
     </div>
 
     <!-- ==================== TAB 2: CATAT ==================== -->
-    <div id="tab-input" class="tab-panel space-y-4">
-      <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-        <h3 class="text-base font-extrabold text-slate-800 mb-1">Catat Transaksi Cepat</h3>
-        <p class="text-xs text-slate-400 mb-4">Ketik/pilih Merchant &amp; Spot—otomatis tersimpan saat order masuk.</p>
+    <div id="tab-input" class="tab-panel space-y-2.5">
+      <section class="bg-white rounded-md border border-[#EAEAEA] p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-[#222222]">Catat Order &amp; Pengeluaran</h3>
+            <p class="text-[10px] text-[#757575]">Merchant &amp; Spot otomatis tersimpan saat order masuk</p>
+          </div>
+          <span class="text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] px-2 py-0.5 rounded-sm">AUTO-SYNC</span>
+        </div>
 
-        <form id="tx-form" class="space-y-4">
+        <form id="tx-form" class="space-y-3.5">
           <div class="grid grid-cols-2 gap-2" id="category-buttons">
-            <button type="button" data-cat="argo" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition">+ Argo / Bonus</button>
-            <button type="button" data-cat="ops" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition">− Bensin / Ops</button>
-            <button type="button" data-cat="maint" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition">− Perawatan Motor</button>
-            <button type="button" data-cat="food" class="cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition">− Makan / Pribadi</button>
+            <button type="button" data-cat="argo" class="cat-btn py-2.5 px-3 rounded-sm text-xs font-extrabold border-2 border-[#EE4D2D] bg-[#FFF2EE] text-[#EE4D2D]">+ Argo / Bonus</button>
+            <button type="button" data-cat="ops" class="cat-btn py-2.5 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]">− Bensin / Ops</button>
+            <button type="button" data-cat="maint" class="cat-btn py-2.5 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]">− Perawatan Motor</button>
+            <button type="button" data-cat="food" class="cat-btn py-2.5 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]">− Makan / Pribadi</button>
           </div>
 
           <div>
-            <label class="text-xs font-semibold text-slate-600">Nominal (Rp)</label>
+            <label class="text-[11px] font-bold text-[#555555]">Nominal (Rp)</label>
             <input type="number" id="tx-amount" inputmode="numeric" required placeholder="0"
-              class="w-full mt-1.5 px-4 py-3.5 rounded-2xl border border-slate-300 text-2xl font-black text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              class="w-full mt-1 px-3.5 py-3 rounded-sm border border-[#DCDCDC] text-2xl font-black text-[#EE4D2D] focus:outline-none focus:border-[#EE4D2D]" />
             <div class="flex flex-wrap gap-1.5 mt-2">
-              <button type="button" data-add="10000" class="quick-amt text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">+10rb</button>
-              <button type="button" data-add="15000" class="quick-amt text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">+15rb</button>
-              <button type="button" data-add="20000" class="quick-amt text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">+20rb</button>
-              <button type="button" data-add="50000" class="quick-amt text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">+50rb</button>
-              <button type="button" data-add="100000" class="quick-amt text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">+100rb</button>
-              <button type="button" id="btn-clear-amt" class="text-[11px] font-bold bg-rose-50 text-rose-600 px-2.5 py-1 rounded-lg ml-auto">Reset</button>
+              <button type="button" data-add="10000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+10rb</button>
+              <button type="button" data-add="15000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+15rb</button>
+              <button type="button" data-add="20000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+20rb</button>
+              <button type="button" data-add="50000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+50rb</button>
+              <button type="button" data-add="100000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+100rb</button>
+              <button type="button" id="btn-clear-amt" class="text-[10px] font-bold bg-[#F5F5F5] text-[#666666] px-2.5 py-1 rounded-sm ml-auto">Reset</button>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="text-xs font-semibold text-slate-600">Merchant (otomatis)</label>
+              <label class="text-[11px] font-bold text-[#555555]">Merchant (otomatis)</label>
               <input type="text" id="tx-merchant" list="merchant-datalist" placeholder="Mis. Nasi Padang Permata"
-                class="w-full mt-1.5 px-3 py-2.5 rounded-2xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                class="w-full mt-1 px-3 py-2.5 rounded-sm border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#EE4D2D]" />
               <datalist id="merchant-datalist"></datalist>
             </div>
             <div>
-              <label class="text-xs font-semibold text-slate-600">Spot / Area (otomatis)</label>
+              <label class="text-[11px] font-bold text-[#555555]">Spot / Area (otomatis)</label>
               <input type="text" id="tx-spot" list="spot-datalist" placeholder="Mis. Weleri / Montongsari"
-                class="w-full mt-1.5 px-3 py-2.5 rounded-2xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                class="w-full mt-1 px-3 py-2.5 rounded-sm border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#EE4D2D]" />
               <datalist id="spot-datalist"></datalist>
             </div>
           </div>
 
-          <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-2xl border border-slate-200/70">
-            <span class="text-xs font-medium text-slate-600">Sertakan koordinat GPS saat simpan</span>
-            <input type="checkbox" id="tx-use-gps" checked class="w-4 h-4 accent-emerald-600" />
-          </div>
+          <label class="flex items-center justify-between bg-[#FAFAFA] px-3 py-2.5 rounded-sm border border-[#EFEFEF] cursor-pointer">
+            <span class="text-xs font-semibold text-[#444444]">Sertakan koordinat GPS saat simpan</span>
+            <input type="checkbox" id="tx-use-gps" checked class="w-4 h-4 accent-[#EE4D2D]" />
+          </label>
 
           <div>
-            <label class="text-xs font-semibold text-slate-600">Catatan (opsional)</label>
+            <label class="text-[11px] font-bold text-[#555555]">Catatan (opsional)</label>
             <input type="text" id="tx-note" placeholder="Misal: Pertalite / Ganti Oli / Makan Siang"
-              class="w-full mt-1.5 px-3.5 py-3 rounded-2xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              class="w-full mt-1 px-3 py-2.5 rounded-sm border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#EE4D2D]" />
           </div>
 
           <button type="submit" id="btn-submit"
-            class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-md shadow-emerald-600/20 transition text-sm">
+            class="w-full bg-[#EE4D2D] hover:bg-[#D73211] active:scale-[0.99] text-white font-extrabold py-3.5 rounded-sm shadow-sm transition text-sm">
             Simpan Catatan
           </button>
         </form>
@@ -213,20 +243,20 @@
     </div>
 
     <!-- ==================== TAB 3: SPOT GACOR & % ORDER ==================== -->
-    <div id="tab-spots" class="tab-panel space-y-4">
-      <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
-        <div class="flex justify-between items-center gap-2">
+    <div id="tab-spots" class="tab-panel space-y-2.5">
+      <section class="bg-white rounded-md border border-[#EAEAEA] p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-extrabold text-slate-800">Persentase &amp; Peta Spot</h3>
-            <p class="text-[11px] text-slate-400">Terisi otomatis dari order masuk</p>
+            <h3 class="text-xs font-extrabold text-[#222222]">Peta &amp; Persentase Spot Gacor</h3>
+            <p class="text-[10px] text-[#757575]">Terisi otomatis dari order masuk</p>
           </div>
-          <div class="flex gap-1.5">
-            <select id="pct-scope" class="text-xs font-semibold border border-slate-200 rounded-xl px-2 py-1.5 bg-slate-50">
+          <div class="flex gap-1">
+            <select id="pct-scope" class="text-[10px] font-bold border border-[#DCDCDC] rounded-sm px-1.5 py-1 bg-[#FAFAFA]">
               <option value="month">Bulan Ini</option>
               <option value="day">Tanggal Ini</option>
               <option value="all">Semua</option>
             </select>
-            <select id="spot-slot-filter" class="text-xs font-semibold border border-slate-200 rounded-xl px-2 py-1.5 bg-slate-50">
+            <select id="spot-slot-filter" class="text-[10px] font-bold border border-[#DCDCDC] rounded-sm px-1.5 py-1 bg-[#FAFAFA]">
               <option value="all">Semua Jam</option>
               <option value="Pagi">Pagi</option>
               <option value="Siang">Siang</option>
@@ -237,41 +267,39 @@
         <div id="spot-map"></div>
       </section>
 
-      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <div class="flex justify-between items-center mb-3">
-          <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">% Order per Spot</h4>
-          <span id="total-order-badge" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0 order</span>
+      <section class="bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between mb-2.5">
+          <h4 class="text-xs font-extrabold text-[#222222]">% Order per Spot</h4>
+          <span id="total-order-badge" class="text-[10px] font-bold text-[#EE4D2D] bg-[#FFF2EE] px-2 py-0.5 rounded-sm">0 order</span>
         </div>
-        <div id="spot-list" class="space-y-2.5">
-          <p class="text-xs text-slate-400 text-center py-4">Belum ada order masuk.</p>
+        <div id="spot-list" class="space-y-2">
+          <p class="text-xs text-[#888888] text-center py-4">Belum ada order masuk.</p>
         </div>
       </section>
 
-      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-3">% Order per Merchant (Otomatis)</h4>
-        <div id="merchant-list" class="space-y-2.5">
-          <p class="text-xs text-slate-400 text-center py-4">Belum ada merchant tercatat.</p>
+      <section class="bg-white rounded-md border border-[#EAEAEA] p-3">
+        <h4 class="text-xs font-extrabold text-[#222222] mb-2.5">% Order per Merchant (Otomatis)</h4>
+        <div id="merchant-list" class="space-y-2">
+          <p class="text-xs text-[#888888] text-center py-4">Belum ada merchant tercatat.</p>
         </div>
       </section>
     </div>
 
   </main>
 
-  <!-- Bottom Navigation -->
-  <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-30 nav-safe-pb">
-    <div class="max-w-md mx-auto grid grid-cols-3 h-16">
-      <button type="button" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-bold">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+  <!-- Bottom Nav Shopee -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-[#E8E8E8] z-30 nav-safe-pb">
+    <div class="max-w-md mx-auto grid grid-cols-3 h-14">
+      <button type="button" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#EE4D2D] font-extrabold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         <span class="text-[10px]">Ringkasan</span>
       </button>
-      <button type="button" data-tab="input" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
-        <div class="w-10 h-10 -mt-5 rounded-full bg-emerald-600 text-white shadow-lg flex items-center justify-center border-4 border-slate-100">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-        </div>
-        <span class="text-[10px] mt-0.5">Catat</span>
+      <button type="button" data-tab="input" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#757575] font-semibold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span class="text-[10px]">Catat</span>
       </button>
-      <button type="button" data-tab="spots" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      <button type="button" data-tab="spots" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#757575] font-semibold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         <span class="text-[10px]">Spot Gacor</span>
       </button>
     </div>
@@ -288,7 +316,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
     }
 
     const navBtns = document.querySelectorAll(".nav-btn");
@@ -301,10 +329,10 @@
       Object.entries(panels).forEach(([k, p]) => p.classList.toggle("active", k === name));
       navBtns.forEach((b) => {
         const active = b.dataset.tab === name;
-        b.classList.toggle("text-emerald-600", active);
-        b.classList.toggle("font-bold", active);
-        b.classList.toggle("text-slate-400", !active);
-        b.classList.toggle("font-medium", !active);
+        b.classList.toggle("text-[#EE4D2D]", active);
+        b.classList.toggle("font-extrabold", active);
+        b.classList.toggle("text-[#757575]", !active);
+        b.classList.toggle("font-semibold", !active);
       });
       if (name === "spots") setTimeout(() => map.invalidateSize(), 120);
     }
@@ -373,8 +401,8 @@
 
     const catMeta = {
       argo:  { label: "Argo / Bonus", color: "text-emerald-600", badge: "bg-emerald-50 text-emerald-700", sign: "+" },
-      ops:   { label: "Bensin / Ops", color: "text-blue-600", badge: "bg-blue-50 text-blue-700", sign: "-" },
-      maint: { label: "Perawatan Motor", color: "text-amber-600", badge: "bg-amber-50 text-amber-700", sign: "-" },
+      ops:   { label: "Bensin / Ops", color: "text-[#222222]", badge: "bg-[#FFF2EE] text-[#EE4D2D]", sign: "-" },
+      maint: { label: "Perawatan Motor", color: "text-amber-700", badge: "bg-amber-50 text-amber-800", sign: "-" },
       food:  { label: "Makan / Pribadi", color: "text-rose-600", badge: "bg-rose-50 text-rose-700", sign: "-" }
     };
 
@@ -391,7 +419,7 @@
       render();
     }, (err) => {
       statusEl.textContent = "Error DB: " + err.message;
-      statusDot.className = "w-2 h-2 rounded-full bg-rose-400 shrink-0";
+      statusDot.className = "w-2 h-2 rounded-full bg-rose-300 shrink-0";
     });
 
     onValue(spotAutoRef, (snap) => {
@@ -407,14 +435,8 @@
     });
 
     function syncDatalists() {
-      const spotList = document.getElementById("spot-datalist");
-      const merchantList = document.getElementById("merchant-datalist");
-      spotList.innerHTML = Object.values(autoSpots)
-        .map((s) => `<option value="${s.name}">`)
-        .join("");
-      merchantList.innerHTML = Object.values(autoMerchants)
-        .map((m) => `<option value="${m.name}">`)
-        .join("");
+      document.getElementById("spot-datalist").innerHTML = Object.values(autoSpots).map((s) => `<option value="${s.name}">`).join("");
+      document.getElementById("merchant-datalist").innerHTML = Object.values(autoMerchants).map((m) => `<option value="${m.name}">`).join("");
     }
 
     function getCurrentCoords() {
@@ -432,15 +454,9 @@
       btn.addEventListener("click", () => {
         selectedCat = btn.dataset.cat;
         document.querySelectorAll(".cat-btn").forEach((b) => {
-          b.className = "cat-btn py-3 px-3 rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600 transition";
+          b.className = "cat-btn py-2.5 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]";
         });
-        const styles = {
-          argo: "border-2 border-emerald-500 bg-emerald-50 text-emerald-700",
-          ops: "border-2 border-blue-500 bg-blue-50 text-blue-700",
-          maint: "border-2 border-amber-500 bg-amber-50 text-amber-700",
-          food: "border-2 border-rose-500 bg-rose-50 text-rose-700"
-        };
-        btn.className = "cat-btn py-3 px-3 rounded-2xl text-xs font-bold transition " + styles[selectedCat];
+        btn.className = "cat-btn py-2.5 px-3 rounded-sm text-xs font-extrabold border-2 border-[#EE4D2D] bg-[#FFF2EE] text-[#EE4D2D]";
       });
     });
 
@@ -479,7 +495,6 @@
         createdAt: now
       });
 
-      // Auto-isi Merchant & Spot ke master RTDB saat order/transaksi masuk
       if (merchant) {
         const mKey = slugKey(merchant);
         const prevM = autoMerchants[mKey] || {};
@@ -503,7 +518,7 @@
 
       document.getElementById("tx-amount").value = "";
       document.getElementById("tx-note").value = "";
-      showToast("Tersimpan & Spot/Merchant diupdate!");
+      showToast("Tersimpan & diupdate!");
       switchTab("dashboard");
     });
 
@@ -516,7 +531,7 @@
     window.focusSpot = (name, lat, lng) => {
       document.getElementById("tx-spot").value = name;
       map.setView([lat, lng], 15);
-      showToast(`Spot "${name}" siap dipakai di form Catat`);
+      showToast(`Spot "${name}" dipilih`);
     };
 
     window.focusMerchant = (name, lastSpot) => {
@@ -562,7 +577,6 @@
       const totalOrders = scopedOrders.length;
       document.getElementById("total-order-badge").textContent = `${totalOrders} order`;
 
-      // Persentase Spot
       const spotStats = {};
       scopedOrders.forEach((x) => {
         const sName = (x.spot || "Tanpa Spot").trim();
@@ -590,27 +604,26 @@
       spotRows.forEach((s, i) => {
         if (s.key === "umum") return;
         L.marker([s.lat, s.lng])
-          .bindPopup(`<b>#${i + 1} ${s.name}</b><br/>${s.pct}% order (${s.count}/${totalOrders}) · Rata² ${formatRp(s.avg)}`)
+          .bindPopup(`<b>#${i + 1} ${s.name}</b><br/>${s.pct}% (${s.count}/${totalOrders}) · Rata² ${formatRp(s.avg)}`)
           .addTo(markersLayer);
       });
 
       const spotListEl = document.getElementById("spot-list");
       spotListEl.innerHTML = spotRows.length
         ? spotRows.map((s, i) => `
-            <button type="button" onclick="focusSpot('${s.name.replaceAll("'", "\\'")}', ${s.lat}, ${s.lng})" class="w-full text-left p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+            <button type="button" onclick="focusSpot('${s.name.replaceAll("'", "\\'")}', ${s.lat}, ${s.lng})" class="w-full text-left p-2.5 rounded-sm bg-[#FAFAFA] border border-[#EFEFEF] space-y-1">
               <div class="flex justify-between items-center text-xs">
-                <span class="font-extrabold text-slate-800 truncate">#${i + 1} ${s.name} <span class="text-[10px] font-medium text-slate-400">${s.slot}</span></span>
-                <span class="font-black text-emerald-700 shrink-0">${s.pct}%</span>
+                <span class="font-extrabold text-[#222222] truncate"><span class="text-[#EE4D2D]">#${i + 1}</span> ${s.name} <span class="text-[10px] font-medium text-[#888888]">${s.slot}</span></span>
+                <span class="text-[10px] font-black bg-[#FFF2EE] text-[#EE4D2D] px-1.5 py-0.5 rounded-sm shrink-0">${s.pct}%</span>
               </div>
-              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-600 rounded-full" style="width:${s.pct}%"></div>
+              <div class="w-full h-1.5 bg-[#EAEAEA] rounded-full overflow-hidden">
+                <div class="h-full bg-[#EE4D2D]" style="width:${s.pct}%"></div>
               </div>
-              <p class="text-[10px] text-slate-500">${s.count} dari ${totalOrders} order · Rata² argo ${formatRp(s.avg)}</p>
+              <p class="text-[10px] text-[#757575]">${s.count} dari ${totalOrders} order · Rata² argo ${formatRp(s.avg)}</p>
             </button>
           `).join("")
-        : `<p class="text-xs text-slate-400 text-center py-4">Belum ada order masuk.</p>`;
+        : `<p class="text-xs text-[#888888] text-center py-4">Belum ada order masuk.</p>`;
 
-      // Persentase Merchant
       const mStats = {};
       scopedOrders.forEach((x) => {
         if (!x.merchant) return;
@@ -636,18 +649,18 @@
       const merchantListEl = document.getElementById("merchant-list");
       merchantListEl.innerHTML = mRows.length
         ? mRows.map((m) => `
-            <button type="button" onclick="focusMerchant('${m.name.replaceAll("'", "\\'")}', '${(m.lastSpot || "").replaceAll("'", "\\'")}')" class="w-full text-left p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+            <button type="button" onclick="focusMerchant('${m.name.replaceAll("'", "\\'")}', '${(m.lastSpot || "").replaceAll("'", "\\'")}')" class="w-full text-left p-2.5 rounded-sm bg-[#FAFAFA] border border-[#EFEFEF] space-y-1">
               <div class="flex justify-between items-center text-xs">
-                <span class="font-extrabold text-slate-800 truncate">${m.name}</span>
-                <span class="font-black text-teal-700 shrink-0">${m.pct}%</span>
+                <span class="font-extrabold text-[#222222] truncate">${m.name}</span>
+                <span class="text-[10px] font-black bg-[#FFF2EE] text-[#EE4D2D] px-1.5 py-0.5 rounded-sm shrink-0">${m.pct}%</span>
               </div>
-              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full bg-teal-600 rounded-full" style="width:${m.pct}%"></div>
+              <div class="w-full h-1.5 bg-[#EAEAEA] rounded-full overflow-hidden">
+                <div class="h-full bg-[#FF6633]" style="width:${m.pct}%"></div>
               </div>
-              <p class="text-[10px] text-slate-500">${m.count} order · Rata² ${formatRp(m.avg)}${m.lastSpot ? ` · Spot: ${m.lastSpot}` : ""}</p>
+              <p class="text-[10px] text-[#757575]">${m.count} order · Rata² ${formatRp(m.avg)}${m.lastSpot ? ` · Spot: ${m.lastSpot}` : ""}</p>
             </button>
           `).join("")
-        : `<p class="text-xs text-slate-400 text-center py-4">Belum ada merchant tercatat.</p>`;
+        : `<p class="text-xs text-[#888888] text-center py-4">Belum ada merchant tercatat.</p>`;
     }
 
     function render() {
@@ -683,6 +696,10 @@
         if (x.category === "maint") allMaint += Number(x.amount) || 0;
       });
 
+      const savingToday = Math.round(sumArgo * 0.1);
+      const savingTotal = Math.round(allArgo * 0.1) - allMaint;
+      document.getElementById("strip-saving").textContent = `Hari ini: ${formatRp(savingToday)} · Total: ${formatRp(savingTotal)}`;
+
       document.getElementById("sum-argo").textContent = formatRp(sumArgo);
       document.getElementById("sum-ops").textContent = formatRp(sumOps);
       document.getElementById("sum-maint").textContent = formatRp(sumMaint);
@@ -692,10 +709,7 @@
       document.getElementById("net-maintenance").textContent = formatRp(netMaint);
       const netPocketEl = document.getElementById("net-pocket");
       netPocketEl.textContent = formatRp(netPocket);
-      netPocketEl.className = "text-4xl font-black mt-2 tracking-tight " + (netPocket >= 0 ? "text-emerald-600" : "text-rose-600");
-
-      document.getElementById("saving-today").textContent = formatRp(Math.round(sumArgo * 0.1));
-      document.getElementById("saving-total").textContent = formatRp(Math.round(allArgo * 0.1) - allMaint);
+      netPocketEl.className = "text-3xl font-black tracking-tight " + (netPocket >= 0 ? "text-[#EE4D2D]" : "text-rose-600");
 
       document.getElementById("month-label").textContent = targetMonth;
       document.getElementById("month-argo").textContent = formatRp(mArgo);
@@ -703,12 +717,12 @@
       document.getElementById("month-food").textContent = formatRp(mFood);
       const mPocketEl = document.getElementById("month-pocket");
       mPocketEl.textContent = formatRp(mPocket);
-      mPocketEl.className = "text-sm font-black " + (mPocket >= 0 ? "text-emerald-600" : "text-rose-600");
+      mPocketEl.className = "text-xs font-black " + (mPocket >= 0 ? "text-[#EE4D2D]" : "text-rose-600");
 
       document.getElementById("tx-count").textContent = dayEntries.length + " item";
       const listEl = document.getElementById("tx-list");
       if (dayEntries.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada catatan di tanggal ini.</p>`;
+        listEl.innerHTML = `<p class="text-xs text-[#888888] text-center py-5">Belum ada catatan di tanggal ini.</p>`;
         renderAnalytics();
         return;
       }
@@ -716,22 +730,22 @@
       listEl.innerHTML = dayEntries.map((item) => {
         const meta = catMeta[item.category] || catMeta.ops;
         const time = item.createdAt ? new Date(item.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
-        const mBadge = item.merchant ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-50 text-teal-800">${item.merchant}</span>` : "";
-        const sBadge = item.spot ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">${item.spot}</span>` : "";
+        const mBadge = item.merchant ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-[#FFF2EE] text-[#EE4D2D]">${item.merchant}</span>` : "";
+        const sBadge = item.spot ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-[#F5F5F5] text-[#444444]">${item.spot}</span>` : "";
         return `
-          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+          <div class="flex items-center justify-between p-2.5 rounded-sm bg-[#FAFAFA] border border-[#EFEFEF]">
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${meta.badge}">${meta.label}</span>
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm ${meta.badge}">${meta.label}</span>
                 ${mBadge}
                 ${sBadge}
-                <span class="text-[10px] text-slate-400">${time}</span>
+                <span class="text-[9px] text-[#999999]">${time}</span>
               </div>
-              <p class="text-xs font-semibold text-slate-700 truncate mt-1">${item.note}</p>
+              <p class="text-xs font-semibold text-[#222222] truncate mt-1">${item.note}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="text-sm font-extrabold ${meta.color}">${meta.sign}${formatRp(item.amount)}</span>
-              <button onclick="deleteEntry('${item.id}')" class="text-xs text-slate-400 hover:text-rose-600 p-1" title="Hapus">✕</button>
+              <span class="text-xs font-black ${meta.color}">${meta.sign}${formatRp(item.amount)}</span>
+              <button onclick="deleteEntry('${item.id}')" class="text-xs text-[#999999] hover:text-rose-600 px-1" title="Hapus">✕</button>
             </div>
           </div>
         `;
