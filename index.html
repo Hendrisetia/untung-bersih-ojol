@@ -3,702 +3,966 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#EE4D2D" />
   <title>Untung Bersih Ojol</title>
-  <meta name="theme-color" content="#ee4d2d" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <!-- Leaflet CSS -->
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="UntungOjol" />
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    :root {
-      --primary: #ee4d2d;
-      --primary-dark: #d73211;
-      --bg: #f5f5f5;
-      --card: #ffffff;
-      --text: #222222;
-      --muted: #666666;
-      --border: #e5e5e5;
-      --green: #0f9d58;
-      --red: #d93025;
-      --blue: #1a73e8;
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #F5F5F5;
+      color: #222222;
+      -webkit-tap-highlight-color: transparent;
     }
-    body.dark {
-      --bg: #121212;
-      --card: #1e1e1e;
-      --text: #f1f1f1;
-      --muted: #aaaaaa;
-      --border: #333333;
+    body.night-mode { background-color: #121212; color: #EAEAEA; }
+    body.night-mode .sp-card { background-color: #1E1E1E; border-color: #2F2F2F; }
+    body.night-mode .sp-muted { background-color: #262626; border-color: #363636; color: #E2E2E2; }
+    body.night-mode input, body.night-mode select { background-color: #242424; border-color: #3D3D3D; color: #F3F3F3; }
+    .safe-pb { padding-bottom: calc(84px + env(safe-area-inset-bottom, 12px)); }
+    .nav-safe-pb { padding-bottom: env(safe-area-inset-bottom, 8px); }
+    #spot-map { height: 220px; border-radius: 0.25rem; z-index: 1; }
+    .tab-panel { display: none; animation: spFade 0.15s ease-out; }
+    .tab-panel.active { display: block; }
+    @keyframes spFade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    #toast {
+      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(18px);
+      opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 60;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
-    header {
-      background: var(--primary);
-      color: #fff;
-      padding: 14px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-    }
-    header h1 { font-size: 17px; font-weight: 700; }
-    .header-actions { display: flex; gap: 8px; }
-    .icon-btn {
-      background: rgba(255,255,255,0.2);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .container { max-width: 600px; margin: 0 auto; padding: 12px; }
-    .card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-      border: 1px solid var(--border);
-    }
-    .status-bar {
-      font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #fff3e0;
-      color: #e65100;
-    }
-    body.dark .status-bar { background: #2c2214; color: #ffb74d; }
-    .status-bar.online { background: #e8f5e9; color: #2e7d32; }
-    body.dark .status-bar.online { background: #142a18; color: #81c784; }
-
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .stat-box {
-      background: var(--bg);
-      padding: 10px;
-      border-radius: 10px;
-      text-align: center;
-    }
-    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    .stat-val { font-size: 14px; font-weight: 700; }
-    .text-green { color: var(--green); }
-    .text-red { color: var(--red); }
-    .text-blue { color: var(--blue); }
-
-    .progress-wrap { margin-top: 10px; }
-    .progress-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
-    .progress-bar { height: 10px; background: var(--border); border-radius: 99px; overflow: hidden; }
-    .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
-
-    .form-group { margin-bottom: 10px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input, select {
-      width: 100%;
-      padding: 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 14px;
-    }
-    .btn {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-
-    .tabs { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
-    .tab-btn {
-      flex: 1;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .tx-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-      gap: 8px;
-    }
-    .tx-item:last-child { border-bottom: none; }
-    .tx-title { font-size: 14px; font-weight: 600; }
-    .tx-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .tx-right { text-align: right; flex-shrink: 0; }
-    .tx-actions { margin-top: 4px; display: flex; gap: 6px; justify-content: flex-end; }
-    .mini-btn {
-      font-size: 11px;
-      padding: 3px 7px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      cursor: pointer;
-    }
-    .mini-btn.del { color: var(--red); border-color: var(--red); }
-
-    #map { height: 240px; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; }
-    .badge {
-      display: inline-block;
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 99px;
-      font-weight: 700;
-      background: #fff3e0;
-      color: #e65100;
-    }
-    .badge.cod { background: #e3f2fd; color: #1565c0; }
-    .badge.nontunai { background: #e8f5e9; color: #2e7d32; }
-    .hidden { display: none !important; }
-    .rank-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      padding: 6px 0;
-      border-bottom: 1px dashed var(--border);
-    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
-<body>
-  <header>
-    <h1>🛵 Untung Bersih Ojol</h1>
-    <div class="header-actions">
-      <button class="icon-btn" id="btnExport">CSV</button>
-      <button class="icon-btn" id="btnDark">🌙</button>
+<body class="safe-pb">
+
+  <div id="toast" class="bg-[#222222]/95 text-white text-xs font-semibold px-4 py-2.5 rounded shadow-lg whitespace-nowrap">
+    Tersimpan
+  </div>
+
+  <header class="bg-gradient-to-b from-[#EE4D2D] to-[#FF6633] text-white sticky top-0 z-30 shadow-sm">
+    <div class="max-w-md mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="bg-white text-[#EE4D2D] text-[10px] font-black px-1.5 py-0.5 rounded-sm">SP</span>
+          <h1 class="text-sm font-extrabold tracking-tight truncate">Untung Bersih Ojol</h1>
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-200 shrink-0"></span>
+        </div>
+        <p class="text-[10px] text-white/90 truncate mt-0.5" id="status-db">Menghubungkan...</p>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" id="btn-install" class="hidden bg-white text-[#EE4D2D] text-[10px] font-black px-2 py-1 rounded-sm">INSTALL</button>
+        <button type="button" id="btn-night" class="bg-black/20 hover:bg-black/30 text-white text-[10px] font-bold px-2 py-1 rounded-sm border border-white/25">Malam</button>
+        <input type="date" id="filter-date" class="bg-black/15 text-white text-[10px] font-semibold px-1.5 py-1 rounded-sm border border-white/30 outline-none" />
+        <button type="button" id="btn-export-csv" class="bg-white text-[#EE4D2D] text-[10px] font-extrabold px-2 py-1 rounded-sm">CSV</button>
+      </div>
+    </div>
+
+    <div class="bg-[#FFF2EE] text-[#EE4D2D] border-t border-[#EE4D2D]/15">
+      <div class="max-w-md mx-auto px-3.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-bold">
+        <span id="strip-saving" class="truncate">Celengan 10%: Rp 0</span>
+        <button type="button" id="btn-outbox-sync" class="hidden bg-[#EE4D2D] text-white px-2 py-0.5 rounded-sm shrink-0">
+          Sync Pending (<span id="outbox-count">0</span>)
+        </button>
+      </div>
     </div>
   </header>
 
-  <div class="container">
-    <div id="connStatus" class="status-bar online">
-      <span id="connText">Online • Tersinkron</span>
-      <span id="pendingCount"></span>
+  <main class="max-w-md mx-auto px-3 pt-3 space-y-2.5">
+
+    <!-- TAB 1: RINGKASAN -->
+    <div id="tab-dashboard" class="tab-panel active space-y-2.5">
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-[11px] font-extrabold">Target Untung Bersih Harian</span>
+          <div class="flex items-center gap-1">
+            <input type="number" id="target-input" inputmode="numeric" class="w-24 text-[11px] font-bold px-2 py-0.5 rounded-sm border border-[#DCDCDC]" />
+            <button type="button" id="btn-save-target" class="text-[10px] font-bold bg-[#EE4D2D] text-white px-2 py-0.5 rounded-sm">Set</button>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-[#EAEAEA] rounded-full overflow-hidden">
+          <div id="target-bar" class="h-full bg-[#EE4D2D] transition-all" style="width:0%"></div>
+        </div>
+        <p id="target-label" class="text-[10px] text-[#757575] mt-1">0% dari target</p>
+      </section>
+
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] overflow-hidden">
+        <div class="bg-gradient-to-r from-[#EE4D2D] to-[#F53D2D] px-4 py-2 flex items-center justify-between text-white">
+          <span class="text-[11px] font-extrabold uppercase tracking-wide">Uang Bersih di Kantong</span>
+          <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-sm font-semibold">NET CASH</span>
+        </div>
+        <div class="p-4 text-center border-b border-[#F0F0F0]">
+          <h2 id="net-pocket" class="text-3xl font-black text-[#EE4D2D] tracking-tight">Rp 0</h2>
+          <p class="text-[10px] text-[#757575] mt-1">Argo − (Operasional + Perawatan + Makan)</p>
+        </div>
+        <div class="grid grid-cols-2 divide-x divide-[#F0F0F0] text-center border-b border-[#F0F0F0]">
+          <div class="p-2.5">
+            <p class="text-[10px] text-[#757575] font-medium">Untung Harian</p>
+            <p id="net-daily" class="text-sm font-extrabold mt-0.5">Rp 0</p>
+          </div>
+          <div class="p-2.5">
+            <p class="text-[10px] text-[#757575] font-medium">Setelah Perawatan</p>
+            <p id="net-maintenance" class="text-sm font-extrabold mt-0.5">Rp 0</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 divide-x divide-[#F0F0F0] text-center">
+          <div class="p-2.5">
+            <p class="text-[10px] text-[#757575] font-bold">NET COD</p>
+            <p id="net-cod" class="text-xs font-black text-emerald-600 mt-0.5">Rp 0</p>
+          </div>
+          <div class="p-2.5">
+            <p class="text-[10px] text-[#757575] font-bold">NET NON-TUNAI</p>
+            <p id="net-nontunai" class="text-xs font-black text-[#EE4D2D] mt-0.5">Rp 0</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-extrabold">Rincian Kategori Hari Ini</h3>
+          <span class="text-[10px] text-[#EE4D2D] font-bold">4 KATEGORI</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="sp-muted border border-[#EFEFEF] rounded-sm p-2.5 bg-[#FAFAFA]">
+            <span class="text-[10px] font-bold">Argo / Bonus</span>
+            <p id="sum-argo" class="text-base font-black text-emerald-600 mt-1">Rp 0</p>
+          </div>
+          <div class="sp-muted border border-[#EFEFEF] rounded-sm p-2.5 bg-[#FAFAFA]">
+            <span class="text-[10px] font-bold">Bensin / Ops</span>
+            <p id="sum-ops" class="text-base font-black mt-1">Rp 0</p>
+          </div>
+          <div class="sp-muted border border-[#EFEFEF] rounded-sm p-2.5 bg-[#FAFAFA]">
+            <span class="text-[10px] font-bold">Perawatan Motor</span>
+            <p id="sum-maint" class="text-base font-black text-amber-600 mt-1">Rp 0</p>
+          </div>
+          <div class="sp-muted border border-[#EFEFEF] rounded-sm p-2.5 bg-[#FAFAFA]">
+            <span class="text-[10px] font-bold">Makan / Pribadi</span>
+            <p id="sum-food" class="text-base font-black text-rose-500 mt-1">Rp 0</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-xs font-extrabold">Rekap Bulan <span id="month-label" class="text-[#757575] font-semibold">-</span></p>
+          <p id="month-pocket" class="text-xs font-black text-[#EE4D2D]">Rp 0</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="sp-muted bg-[#FFF2EE]/70 border border-[#EE4D2D]/15 rounded-sm p-2">
+            <p class="text-[9px] text-[#757575] font-semibold">ARGO</p>
+            <p id="month-argo" class="text-xs font-extrabold mt-0.5">Rp 0</p>
+          </div>
+          <div class="sp-muted bg-[#FAFAFA] border border-[#EFEFEF] rounded-sm p-2">
+            <p class="text-[9px] text-[#757575] font-semibold">OPS + SERVIS</p>
+            <p id="month-motor" class="text-xs font-extrabold mt-0.5">Rp 0</p>
+          </div>
+          <div class="sp-muted bg-[#FAFAFA] border border-[#EFEFEF] rounded-sm p-2">
+            <p class="text-[9px] text-[#757575] font-semibold">MAKAN</p>
+            <p id="month-food" class="text-xs font-extrabold mt-0.5">Rp 0</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <h3 class="text-xs font-extrabold">Riwayat Transaksi</h3>
+          <div class="flex items-center gap-1.5">
+            <select id="pay-filter" class="text-[10px] font-bold px-2 py-0.5 rounded-sm border border-[#DCDCDC]">
+              <option value="all">Semua</option>
+              <option value="cod">COD</option>
+              <option value="non_tunai">Non-Tunai</option>
+            </select>
+            <span id="tx-count" class="text-[10px] font-bold text-[#EE4D2D] bg-[#FFF2EE] px-2 py-0.5 rounded-sm">0 item</span>
+          </div>
+        </div>
+        <div id="tx-list" class="space-y-2">
+          <p class="text-xs text-[#888888] text-center py-5">Belum ada catatan di tanggal ini.</p>
+        </div>
+      </section>
     </div>
 
-    <!-- RINGKASAN -->
-    <div class="card">
-      <div class="grid-3">
-        <div class="stat-box">
-          <div class="stat-label">Pemasukan</div>
-          <div class="stat-val text-green" id="sumIn">Rp 0</div>
+    <!-- TAB 2: CATAT / EDIT -->
+    <div id="tab-input" class="tab-panel space-y-2.5">
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 id="form-title" class="text-sm font-extrabold">Catat Order &amp; Pengeluaran</h3>
+            <p class="text-[10px] text-[#757575]">Merchant &amp; Spot otomatis tersimpan saat order masuk</p>
+          </div>
+          <button type="button" id="btn-cancel-edit" class="hidden text-[10px] font-bold bg-slate-200 text-slate-800 px-2 py-1 rounded-sm">Batal Edit</button>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">Pengeluaran</div>
-          <div class="stat-val text-red" id="sumOut">Rp 0</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Untung Bersih</div>
-          <div class="stat-val text-blue" id="sumNet">Rp 0</div>
-        </div>
-      </div>
 
-      <div class="grid-2" style="margin-top:8px;">
-        <div class="stat-box">
-          <div class="stat-label">COD</div>
-          <div class="stat-val" id="sumCOD">Rp 0</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Non-Tunai</div>
-          <div class="stat-val" id="sumNonTunai">Rp 0</div>
-        </div>
-      </div>
+        <form id="tx-form" class="space-y-3">
+          <input type="hidden" id="tx-edit-id" />
 
-      <div class="progress-wrap">
-        <div class="progress-head">
-          <span>Target Bersih Harian</span>
-          <span id="targetLabel">Rp 0 / Rp 150.000 (0%)</span>
-        </div>
-        <div class="progress-bar"><div class="progress-fill" id="targetFill"></div></div>
-      </div>
+          <div class="grid grid-cols-2 gap-2" id="category-buttons">
+            <button type="button" data-cat="argo" class="cat-btn py-2.5 px-3 rounded-sm text-xs font-extrabold border-2 border-[#EE4D2D] bg-[#FFF2EE] text-[#EE4D2D]">+ Argo / Bonus</button>
+            <button type="button" data-cat="ops" class="cat-btn py-2.5 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]">− Bensin / Ops</button>
+            <button type="button" data-cat="maint" class="cat-btn py-2.5 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]">− Perawatan Motor</button>
+            <button type="button" data-cat="food" class="cat-btn py-2.5 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]">− Makan / Pribadi</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2" id="payment-buttons">
+            <button type="button" data-pay="cod" class="pay-btn py-2 px-3 rounded-sm text-xs font-extrabold border-2 border-[#EE4D2D] bg-[#FFF2EE] text-[#EE4D2D]">COD</button>
+            <button type="button" data-pay="non_tunai" class="pay-btn py-2 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]">Non-Tunai</button>
+          </div>
+
+          <div>
+            <label class="text-[11px] font-bold text-[#757575]">Nominal (Rp)</label>
+            <input type="number" id="tx-amount" inputmode="numeric" required placeholder="0"
+              class="w-full mt-1 px-3.5 py-3 rounded-sm border border-[#DCDCDC] text-2xl font-black text-[#EE4D2D] focus:outline-none focus:border-[#EE4D2D]" />
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" data-add="10000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+10rb</button>
+              <button type="button" data-add="15000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+15rb</button>
+              <button type="button" data-add="20000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+20rb</button>
+              <button type="button" data-add="50000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+50rb</button>
+              <button type="button" data-add="100000" class="quick-amt text-[10px] font-bold bg-[#FFF2EE] text-[#EE4D2D] border border-[#EE4D2D]/25 px-2.5 py-1 rounded-sm">+100rb</button>
+              <button type="button" id="btn-clear-amt" class="text-[10px] font-bold bg-[#F5F5F5] text-[#666666] px-2.5 py-1 rounded-sm ml-auto">Reset</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-[#757575]">Merchant (otomatis)</label>
+              <input type="text" id="tx-merchant" list="merchant-datalist" placeholder="Mis. Nasi Padang Permata"
+                class="w-full mt-1 px-3 py-2.5 rounded-sm border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#EE4D2D]" />
+              <datalist id="merchant-datalist"></datalist>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-[#757575]">Spot / Area (otomatis)</label>
+              <input type="text" id="tx-spot" list="spot-datalist" placeholder="Mis. Weleri / Montongsari"
+                class="w-full mt-1 px-3 py-2.5 rounded-sm border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#EE4D2D]" />
+              <datalist id="spot-datalist"></datalist>
+            </div>
+          </div>
+
+          <label class="sp-muted flex items-center justify-between bg-[#FAFAFA] px-3 py-2.5 rounded-sm border border-[#EFEFEF] cursor-pointer">
+            <span class="text-xs font-semibold">Sertakan koordinat GPS saat simpan</span>
+            <input type="checkbox" id="tx-use-gps" class="w-4 h-4 accent-[#EE4D2D]" />
+          </label>
+
+          <div>
+            <label class="text-[11px] font-bold text-[#757575]">Catatan (opsional)</label>
+            <input type="text" id="tx-note" placeholder="Misal: Pertalite / Ganti Oli / Makan Siang"
+              class="w-full mt-1 px-3 py-2.5 rounded-sm border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#EE4D2D]" />
+          </div>
+
+          <button type="submit" id="btn-submit"
+            class="w-full bg-[#EE4D2D] hover:bg-[#D73211] active:scale-[0.99] text-white font-extrabold py-3.5 rounded-sm shadow-sm transition text-sm">
+            Simpan Catatan
+          </button>
+        </form>
+      </section>
     </div>
 
-    <!-- NAV TAB -->
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="tabInput">Input</button>
-      <button class="tab-btn" data-tab="tabRiwayat">Riwayat</button>
-      <button class="tab-btn" data-tab="tabSpot">Spot & Peta</button>
-    </div>
-
-    <!-- TAB INPUT -->
-    <div id="tabInput" class="card">
-      <h3 style="font-size:15px;margin-bottom:10px;" id="formTitle">Tambah Transaksi</h3>
-      <form id="txForm">
-        <input type="hidden" id="editId" value="" />
-        <div class="grid-2">
-          <div class="form-group">
-            <label>Jenis</label>
-            <select id="txType">
-              <option value="in">Pemasukan (Order)</option>
-              <option value="out">Pengeluaran</option>
+    <!-- TAB 3: SPOT GACOR & % ORDER -->
+    <div id="tab-spots" class="tab-panel space-y-2.5">
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-extrabold">Peta &amp; Persentase Spot Gacor</h3>
+            <p id="gps-radius-label" class="text-[10px] text-[#757575]">Jarak: tap GPS untuk ukur radius</p>
+          </div>
+          <div class="flex gap-1">
+            <button type="button" id="btn-refresh-gps" class="text-[10px] font-bold bg-[#EE4D2D] text-white px-2 py-1 rounded-sm">GPS</button>
+            <select id="pct-scope" class="text-[10px] font-bold border border-[#DCDCDC] rounded-sm px-1.5 py-1">
+              <option value="month">Bulan Ini</option>
+              <option value="day">Tanggal Ini</option>
+              <option value="all">Semua</option>
+            </select>
+            <select id="spot-slot-filter" class="text-[10px] font-bold border border-[#DCDCDC] rounded-sm px-1.5 py-1">
+              <option value="all">Semua Jam</option>
+              <option value="Pagi">Pagi</option>
+              <option value="Siang">Siang</option>
+              <option value="Malam">Malam</option>
             </select>
           </div>
-          <div class="form-group">
-            <label>Kategori</label>
-            <select id="txCat">
-              <option value="ShopeeFood">ShopeeFood</option>
-              <option value="Food/Order Lain">Order Lain</option>
-              <option value="Bensin">Bensin</option>
-              <option value="Servis Motor">Servis Motor</option>
-              <option value="Makan/Minum">Makan/Minum</option>
-              <option value="Lainnya">Lainnya</option>
-            </select>
-          </div>
         </div>
+        <div id="spot-map"></div>
+      </section>
 
-        <div class="grid-2">
-          <div class="form-group">
-            <label>Nominal (Rp)</label>
-            <input type="number" id="txAmount" inputmode="numeric" placeholder="Contoh: 16000" min="1" required />
-          </div>
-          <div class="form-group" id="payWrap">
-            <label>Pembayaran</label>
-            <select id="txPay">
-              <option value="COD">COD</option>
-              <option value="Non-Tunai">Non-Tunai</option>
-            </select>
-          </div>
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between mb-2.5">
+          <h4 class="text-xs font-extrabold">% Order per Spot</h4>
+          <span id="total-order-badge" class="text-[10px] font-bold text-[#EE4D2D] bg-[#FFF2EE] px-2 py-0.5 rounded-sm">0 order</span>
         </div>
+        <div id="spot-list" class="space-y-2">
+          <p class="text-xs text-[#888888] text-center py-4">Belum ada order masuk.</p>
+        </div>
+      </section>
 
-        <div class="form-group">
-          <label>Merchant / Keterangan</label>
-          <input type="text" id="txMerchant" placeholder="Contoh: Mie Gacoan / Pertalite" required />
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
+        <h4 class="text-xs font-extrabold mb-2.5">% Order per Merchant (Otomatis)</h4>
+        <div id="merchant-list" class="space-y-2">
+          <p class="text-xs text-[#888888] text-center py-4">Belum ada merchant tercatat.</p>
         </div>
-
-        <div class="form-group">
-          <label>Spot / Area (Opsional)</label>
-          <input type="text" id="txSpot" placeholder="Contoh: Weleri Kota / Pasar" />
-        </div>
-
-        <div class="form-group">
-          <label>Tanggal</label>
-          <input type="date" id="txDate" required />
-        </div>
-
-        <div style="display:flex;gap:8px;">
-          <button type="submit" class="btn btn-primary" id="btnSave">Simpan Transaksi</button>
-          <button type="button" class="btn btn-outline hidden" id="btnCancelEdit" style="width:auto;">Batal</button>
-        </div>
-      </form>
+      </section>
     </div>
 
-    <!-- TAB RIWAYAT -->
-    <div id="tabRiwayat" class="card hidden">
-      <div class="grid-2" style="margin-bottom:10px;">
-        <select id="filterPay">
-          <option value="ALL">Semua Pembayaran</option>
-          <option value="COD">COD saja</option>
-          <option value="Non-Tunai">Non-Tunai saja</option>
-        </select>
-        <input type="date" id="filterDate" />
-      </div>
-      <div id="txList"><p style="font-size:13px;color:var(--muted);text-align:center;">Belum ada data.</p></div>
+  </main>
+
+  <nav class="sp-card fixed bottom-0 inset-x-0 bg-white border-t border-[#E8E8E8] z-30 nav-safe-pb">
+    <div class="max-w-md mx-auto grid grid-cols-3 h-14">
+      <button type="button" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#EE4D2D] font-extrabold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px]">Ringkasan</span>
+      </button>
+      <button type="button" data-tab="input" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#757575] font-semibold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span class="text-[10px]">Catat</span>
+      </button>
+      <button type="button" data-tab="spots" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#757575] font-semibold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[10px]">Spot Gacor</span>
+      </button>
     </div>
+  </nav>
 
-    <!-- TAB SPOT & PETA -->
-    <div id="tabSpot" class="card hidden">
-      <h3 style="font-size:15px;margin-bottom:6px;">Persentase Order per Spot</h3>
-      <div id="spotRanking" style="margin-bottom:12px;"></div>
-      <h3 style="font-size:15px;margin-bottom:4px;">Peta Spot Order</h3>
-      <button type="button" class="btn btn-outline" id="btnGps" style="padding:8px;font-size:12px;margin-bottom:6px;">📍 Deteksi Lokasi Saya</button>
-      <div id="map"></div>
-    </div>
-  </div>
-
-  <!-- Leaflet JS -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <!-- Firebase SDK (Modular) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getDatabase, ref, push, set, update, remove, onValue
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+    import { getDatabase, ref, push, set, update, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // GANTI DENGAN KONFIGURASI PROJECT FIREBASE ojol-profit-tracker MILIKMU
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    const btnNight = document.getElementById("btn-night");
+    if (localStorage.getItem("sp_night") === "1") {
+      document.body.classList.add("night-mode");
+      btnNight.textContent = "Siang";
+    }
+    btnNight.addEventListener("click", () => {
+      const isNight = document.body.classList.toggle("night-mode");
+      localStorage.setItem("sp_night", isNight ? "1" : "0");
+      btnNight.textContent = isNight ? "Siang" : "Malam";
+    });
+
+    const targetInput = document.getElementById("target-input");
+    targetInput.value = Number(localStorage.getItem("sp_target") || 150000);
+    document.getElementById("btn-save-target").addEventListener("click", () => {
+      const val = Math.max(0, parseInt(targetInput.value, 10) || 0);
+      localStorage.setItem("sp_target", String(val));
+      showToast("Target harian disimpan");
+      render();
+    });
+
+    const navBtns = document.querySelectorAll(".nav-btn");
+    const panels = {
+      dashboard: document.getElementById("tab-dashboard"),
+      input: document.getElementById("tab-input"),
+      spots: document.getElementById("tab-spots")
+    };
+    function switchTab(name) {
+      Object.entries(panels).forEach(([k, p]) => p.classList.toggle("active", k === name));
+      navBtns.forEach((b) => {
+        const active = b.dataset.tab === name;
+        b.classList.toggle("text-[#EE4D2D]", active);
+        b.classList.toggle("font-extrabold", active);
+        b.classList.toggle("text-[#757575]", !active);
+        b.classList.toggle("font-semibold", !active);
+      });
+      if (name === "spots") setTimeout(() => map.invalidateSize(), 120);
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+    let deferredPrompt = null;
+    const btnInstall = document.getElementById("btn-install");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      btnInstall.classList.remove("hidden");
+    });
+    btnInstall.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btnInstall.classList.add("hidden");
+    });
+
     const firebaseConfig = {
-      apiKey: "ISI_API_KEY_KAMU",
+      apiKey: "AIzaSyCvPTmdFogmGtopwHKD-cXYsz_hDC_6qPA",
       authDomain: "ojol-profit-tracker.firebaseapp.com",
       databaseURL: "https://ojol-profit-tracker-default-rtdb.asia-southeast1.firebasedatabase.app",
       projectId: "ojol-profit-tracker",
-      storageBucket: "ojol-profit-tracker.appspot.com",
-      messagingSenderId: "ISI_SENDER_ID",
-      appId: "ISI_APP_ID"
+      storageBucket: "ojol-profit-tracker.firebasestorage.app",
+      messagingSenderId: "21118924090",
+      appId: "1:21118924090:web:e388b9b8ec43dc6beccc03",
+      measurementId: "G-YB79ZMCE9B"
     };
 
+    const TX_PATH = "untung_bersih_ojol";
+    const SPOT_AUTO_PATH = "spots_auto";
+    const MERCHANT_AUTO_PATH = "merchants_auto";
+    const OUTBOX_KEY = "sp_outbox_v2";
+
     const app = initializeApp(firebaseConfig);
+    isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
+
     const db = getDatabase(app);
-    const TX_REF = ref(db, "transactions");
+    const txRef = ref(db, TX_PATH);
+    const spotAutoRef = ref(db, SPOT_AUTO_PATH);
+    const merchantAutoRef = ref(db, MERCHANT_AUTO_PATH);
 
-    const DAILY_TARGET = 150000;
-    const OUTBOX_KEY = "ojol_outbox_queue_v2";
-
-    let allTx = [];
+    let allEntries = [];
+    let autoSpots = {};
+    let autoMerchants = {};
+    let selectedCat = "argo";
+    let selectedPay = "cod";
+    let userCoords = null;
+    let isListening = false;
     let isSaving = false;
-    let isSyncingOutbox = false;
-    let map = null;
-    let markerGroup = null;
-    let userLatLng = null;
+    let isFlushing = false;
 
-    // Helpers
-    const $ = (id) => document.getElementById(id);
-    const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
-    const todayStr = () => new Date().toISOString().split("T")[0];
+    const statusEl = document.getElementById("status-db");
+    const statusDot = document.getElementById("status-dot");
+    const dateInput = document.getElementById("filter-date");
+    const todayStr = new Date().toISOString().split("T")[0];
+    dateInput.value = todayStr;
 
-    $("txDate").value = todayStr();
+    const formatRp = (n) => "Rp " + (Number(n) || 0).toLocaleString("id-ID");
+    const slugKey = (s) => {
+      const cleaned = String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+      return cleaned.replace(/(.)\1{2,}/g, "$1$1") || "umum";
+    };
+    const getSlotFromTs = (ts) => {
+      const h = new Date(ts || Date.now()).getHours();
+      if (h < 11) return "Pagi";
+      if (h < 17) return "Siang";
+      return "Malam";
+    };
+    function distanceKm(a, b) {
+      if (!a || !b || typeof a.lat !== "number" || typeof b.lat !== "number") return null;
+      const R = 6371;
+      const dLat = (b.lat - a.lat) * Math.PI / 180;
+      const dLng = (b.lng - a.lng) * Math.PI / 180;
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
 
-    // Dark Mode
-    if (localStorage.getItem("ojol_dark") === "1") document.body.classList.add("dark");
-    $("btnDark").addEventListener("click", () => {
-      document.body.classList.toggle("dark");
-      localStorage.setItem("ojol_dark", document.body.classList.contains("dark") ? "1" : "0");
-    });
+    const catMeta = {
+      argo:  { label: "Argo / Bonus", color: "text-emerald-600", badge: "bg-emerald-50 text-emerald-700", sign: "+" },
+      ops:   { label: "Bensin / Ops", color: "text-[#EE4D2D]", badge: "bg-[#FFF2EE] text-[#EE4D2D]", sign: "-" },
+      maint: { label: "Perawatan Motor", color: "text-amber-700", badge: "bg-amber-50 text-amber-800", sign: "-" },
+      food:  { label: "Makan / Pribadi", color: "text-rose-600", badge: "bg-rose-50 text-rose-700", sign: "-" }
+    };
 
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const target = btn.dataset.tab;
-        ["tabInput", "tabRiwayat", "tabSpot"].forEach((id) => {
-          $(id).classList.toggle("hidden", id !== target);
-        });
-        if (target === "tabSpot") {
-          setTimeout(() => {
-            initMap();
-            renderSpots();
-            if (map) map.invalidateSize();
-          }, 100);
-        }
-      });
-    });
-
-    // Jenis transaksi toggle field pembayaran
-    $("txType").addEventListener("change", () => {
-      const isIn = $("txType").value === "in";
-      $("payWrap").classList.toggle("hidden", !isIn);
-    });
-
-    // Filter riwayat
-    $("filterPay").addEventListener("change", renderList);
-    $("filterDate").addEventListener("change", renderList);
-
-    // Offline Outbox
     function getOutbox() {
-      try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); }
-      catch { return []; }
+      try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch { return []; }
     }
     function setOutbox(arr) {
-      localStorage.setItem(OUTBOX_KEY, JSON.stringify(arr));
-      updateConnUI();
-    }
-    function updateConnUI() {
-      const q = getOutbox().length;
-      const bar = $("connStatus");
-      bar.classList.toggle("online", navigator.onLine);
-      $("connText").textContent = navigator.onLine ? "Online • Tersinkron" : "Offline • Antrean Lokal";
-      $("pendingCount").textContent = q > 0 ? `${q} tertunda` : "";
+      const unique = [];
+      const seen = new Set();
+      for (const item of arr) {
+        const key = item.clientId || `${item.createdAt}_${item.amount}_${item.category}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push({ ...item, clientId: key });
+      }
+      localStorage.setItem(OUTBOX_KEY, JSON.stringify(unique));
+      const btn = document.getElementById("btn-outbox-sync");
+      document.getElementById("outbox-count").textContent = String(unique.length);
+      btn.classList.toggle("hidden", unique.length === 0);
     }
 
-    async function syncOutbox() {
-      if (!navigator.onLine || isSyncingOutbox) return;
+    async function syncMasterAuto(payload) {
+      if (payload.merchant) {
+        const mKey = slugKey(payload.merchant);
+        const prevM = autoMerchants[mKey] || {};
+        await set(ref(db, `${MERCHANT_AUTO_PATH}/${mKey}`), {
+          name: prevM.name || payload.merchant,
+          lastSpot: payload.spot || prevM.lastSpot || null,
+          lastSeen: payload.createdAt
+        }).catch(() => {});
+      }
+      if (payload.spot) {
+        const sKey = slugKey(payload.spot);
+        const prevS = autoSpots[sKey] || {};
+        await set(ref(db, `${SPOT_AUTO_PATH}/${sKey}`), {
+          name: prevS.name || payload.spot,
+          slot: prevS.slot || payload.slot,
+          lat: payload.coords ? payload.coords.lat : (prevS.lat ?? -6.974),
+          lng: payload.coords ? payload.lng : (prevS.lng ?? 110.072),
+          lastSeen: payload.createdAt
+        }).catch(() => {});
+      }
+    }
+
+    async function writeEntryToFirebase(payload) {
+      const existingIds = new Set(allEntries.map((x) => x.clientId).filter(Boolean));
+      if (payload.clientId && existingIds.has(payload.clientId)) return;
+      await push(txRef, payload);
+      await syncMasterAuto(payload);
+    }
+
+    async function flushOutbox() {
+      if (isFlushing || !navigator.onLine) return;
       const queue = getOutbox();
-      if (queue.length === 0) return;
-
-      isSyncingOutbox = true;
-      // Kosongkan dulu agar tidak ter-trigger ulang jika ada event online ganda
-      setOutbox([]);
-      const failed = [];
+      if (!queue.length) return;
+      isFlushing = true;
+      const remain = [];
       for (const item of queue) {
         try {
-          await push(TX_REF, item);
-        } catch (err) {
-          failed.push(item);
+          await writeEntryToFirebase(item);
+        } catch {
+          remain.push(item);
         }
       }
-      if (failed.length > 0) setOutbox(failed);
-      isSyncingOutbox = false;
-      updateConnUI();
+      setOutbox(remain);
+      isFlushing = false;
+      if (queue.length && !remain.length) showToast("Antrian offline tersinkron!");
+    }
+    document.getElementById("btn-outbox-sync").addEventListener("click", flushOutbox);
+    window.addEventListener("online", flushOutbox);
+    setOutbox(getOutbox());
+
+    const map = L.map("spot-map").setView([-6.974, 110.072], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OSM" }).addTo(map);
+    const markersLayer = L.layerGroup().addTo(map);
+
+    function captureGps() {
+      if (!navigator.geolocation) return showToast("GPS tidak tersedia");
+      navigator.geolocation.getCurrentPosition((pos) => {
+        userCoords = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
+        document.getElementById("gps-radius-label").textContent = `GPS aktif: ${userCoords.lat}, ${userCoords.lng}`;
+        map.setView([userCoords.lat, userCoords.lng], 14);
+        renderAnalytics();
+      }, () => showToast("Gagal ambil GPS"));
+    }
+    document.getElementById("btn-refresh-gps").addEventListener("click", captureGps);
+
+    // Pasang listener Firebase tepat sekali
+    function initListeners() {
+      if (isListening) return;
+      isListening = true;
+
+      onValue(txRef, (snap) => {
+        statusEl.textContent = "Online · ojol-profit-tracker";
+        statusDot.className = "w-2 h-2 rounded-full bg-emerald-200 shrink-0";
+        const data = snap.val() || {};
+        allEntries = Object.entries(data).map(([id, val]) => ({ id, ...val }));
+        allEntries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        render();
+        if (getOutbox().length) flushOutbox();
+      }, (err) => {
+        statusEl.textContent = "DB Error: " + err.message;
+        statusDot.className = "w-2 h-2 rounded-full bg-rose-300 shrink-0";
+      });
+
+      onValue(spotAutoRef, (snap) => {
+        autoSpots = snap.val() || {};
+        syncDatalists();
+        renderAnalytics();
+      });
+
+      onValue(merchantAutoRef, (snap) => {
+        autoMerchants = snap.val() || {};
+        syncDatalists();
+        renderAnalytics();
+      });
+    }
+    initListeners();
+
+    function syncDatalists() {
+      document.getElementById("spot-datalist").innerHTML = Object.values(autoSpots).map((s) => `<option value="${s.name}">`).join("");
+      document.getElementById("merchant-datalist").innerHTML = Object.values(autoMerchants).map((m) => `<option value="${m.name}">`).join("");
     }
 
-    window.addEventListener("online", () => { updateConnUI(); syncOutbox(); });
-    window.addEventListener("offline", updateConnUI);
-    updateConnUI();
+    function paintCatButtons() {
+      document.querySelectorAll(".cat-btn").forEach((b) => {
+        const active = b.dataset.cat === selectedCat;
+        b.className = active
+          ? "cat-btn py-2.5 px-3 rounded-sm text-xs font-extrabold border-2 border-[#EE4D2D] bg-[#FFF2EE] text-[#EE4D2D]"
+          : "cat-btn py-2.5 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]";
+      });
+    }
+    function paintPayButtons() {
+      document.querySelectorAll(".pay-btn").forEach((b) => {
+        const active = b.dataset.pay === selectedPay;
+        b.className = active
+          ? "pay-btn py-2 px-3 rounded-sm text-xs font-extrabold border-2 border-[#EE4D2D] bg-[#FFF2EE] text-[#EE4D2D]"
+          : "pay-btn py-2 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]";
+      });
+    }
 
-    // LISTENER FIREBASE: HANYA BACA & RENDER (TIDAK ADA push/set/update DI SINI!)
-    onValue(TX_REF, (snapshot) => {
-      const val = snapshot.val() || {};
-      allTx = Object.entries(val)
-        .map(([id, data]) => ({ id, ...data }))
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    document.querySelectorAll(".cat-btn").forEach((btn) => btn.addEventListener("click", () => { selectedCat = btn.dataset.cat; paintCatButtons(); }));
+    document.querySelectorAll(".pay-btn").forEach((btn) => btn.addEventListener("click", () => { selectedPay = btn.dataset.pay; paintPayButtons(); }));
 
-      renderSummary();
-      renderList();
-      if (!$("tabSpot").classList.contains("hidden")) renderSpots();
+    document.querySelectorAll(".quick-amt").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById("tx-amount");
+        input.value = (parseInt(input.value, 10) || 0) + parseInt(btn.dataset.add, 10);
+      });
     });
+    document.getElementById("btn-clear-amt").addEventListener("click", () => { document.getElementById("tx-amount").value = ""; });
 
-    // SIMPAN TRANSAKSI (Anti double-submit / anti-loop)
-    $("txForm").addEventListener("submit", async (e) => {
+    function resetEditMode() {
+      document.getElementById("tx-edit-id").value = "";
+      document.getElementById("form-title").textContent = "Catat Order & Pengeluaran";
+      document.getElementById("btn-submit").textContent = "Simpan Catatan";
+      document.getElementById("btn-cancel-edit").classList.add("hidden");
+      document.getElementById("tx-amount").value = "";
+      document.getElementById("tx-merchant").value = "";
+      document.getElementById("tx-spot").value = "";
+      document.getElementById("tx-note").value = "";
+    }
+    document.getElementById("btn-cancel-edit").addEventListener("click", resetEditMode);
+
+    window.editEntry = (id) => {
+      const item = allEntries.find((x) => x.id === id);
+      if (!item) return;
+      document.getElementById("tx-edit-id").value = item.id;
+      selectedCat = item.category || "argo";
+      selectedPay = item.payment === "non_tunai" ? "non_tunai" : "cod";
+      paintCatButtons();
+      paintPayButtons();
+      dateInput.value = item.date || todayStr;
+      document.getElementById("tx-amount").value = item.amount || "";
+      document.getElementById("tx-merchant").value = item.merchant || "";
+      document.getElementById("tx-spot").value = item.spot || "";
+      document.getElementById("tx-note").value = item.note || "";
+      document.getElementById("form-title").textContent = "Edit Transaksi";
+      document.getElementById("btn-submit").textContent = "Update Catatan";
+      document.getElementById("btn-cancel-edit").classList.remove("hidden");
+      switchTab("input");
+    };
+
+    function getCoordsIfChecked() {
+      return new Promise((resolve) => {
+        if (!document.getElementById("tx-use-gps").checked || !navigator.geolocation) return resolve(userCoords);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            userCoords = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
+            resolve(userCoords);
+          },
+          () => resolve(userCoords),
+          { timeout: 1800 }
+        );
+      });
+    }
+
+    const submitBtn = document.getElementById("btn-submit");
+    document.getElementById("tx-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (isSaving) return;
 
-      const amount = Number($("txAmount").value);
-      if (!amount || amount <= 0) {
-        alert("Nominal harus lebih dari 0");
-        return;
-      }
+      const editId = document.getElementById("tx-edit-id").value;
+      const amount = parseInt(document.getElementById("tx-amount").value, 10);
+      const merchant = document.getElementById("tx-merchant").value.trim();
+      const spot = document.getElementById("tx-spot").value.trim();
+      const note = document.getElementById("tx-note").value.trim();
+      const date = dateInput.value || todayStr;
+      if (!amount || amount <= 0) return showToast("Masukkan nominal valid");
 
       isSaving = true;
-      const btn = $("btnSave");
-      btn.disabled = true;
-      btn.textContent = "Menyimpan...";
-
-      const editId = $("editId").value;
-      const type = $("txType").value;
-      const payload = {
-        type,
-        category: $("txCat").value,
-        amount,
-        payment: type === "in" ? $("txPay").value : "Pengeluaran",
-        merchant: $("txMerchant").value.trim(),
-        spot: $("txSpot").value.trim() || "Tidak ditentukan",
-        date: $("txDate").value || todayStr(),
-        lat: userLatLng ? userLatLng[0] : null,
-        lng: userLatLng ? userLatLng[1] : null,
-        updatedAt: Date.now()
-      };
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Menyimpan...";
 
       try {
+        const now = Date.now();
+        const coords = await getCoordsIfChecked();
+        const payload = {
+          clientId: `tx_${now}_${Math.random().toString(36).slice(2, 7)}`,
+          date,
+          category: selectedCat,
+          payment: selectedPay,
+          amount,
+          merchant: merchant || null,
+          spot: spot || null,
+          slot: getSlotFromTs(now),
+          coords,
+          note: note || merchant || spot || catMeta[selectedCat].label,
+          createdAt: now
+        };
+
         if (editId) {
-          await update(ref(db, `transactions/${editId}`), payload);
-        } else {
-          payload.createdAt = Date.now();
-          if (navigator.onLine) {
-            await push(TX_REF, payload);
-          } else {
-            const q = getOutbox();
-            q.push(payload);
-            setOutbox(q);
-          }
+          await update(ref(db, `${TX_PATH}/${editId}`), payload);
+          await syncMasterAuto(payload);
+          resetEditMode();
+          showToast("Catatan diupdate!");
+          switchTab("dashboard");
+          return;
         }
-        resetForm();
-      } catch (err) {
-        alert("Gagal menyimpan: " + err.message);
+
+        try {
+          await push(txRef, payload);
+          await syncMasterAuto(payload);
+          resetEditMode();
+          showToast("Tersimpan ke Firebase!");
+          switchTab("dashboard");
+        } catch (err) {
+          const q = getOutbox();
+          q.push(payload);
+          setOutbox(q);
+          resetEditMode();
+          showToast("Gagal DB, masuk antrian offline");
+          switchTab("dashboard");
+        }
       } finally {
         isSaving = false;
-        btn.disabled = false;
-        btn.textContent = "Simpan Transaksi";
+        submitBtn.disabled = false;
+        submitBtn.textContent = document.getElementById("tx-edit-id").value ? "Update Catatan" : "Simpan Catatan";
       }
     });
 
-    function resetForm() {
-      $("editId").value = "";
-      $("txAmount").value = "";
-      $("txMerchant").value = "";
-      $("txSpot").value = "";
-      $("txDate").value = todayStr();
-      $("formTitle").textContent = "Tambah Transaksi";
-      $("btnSave").textContent = "Simpan Transaksi";
-      $("btnCancelEdit").classList.add("hidden");
-    }
+    window.deleteEntry = async (id) => {
+      if (!confirm("Hapus catatan ini?")) return;
+      await remove(ref(db, `${TX_PATH}/${id}`));
+      showToast("Catatan dihapus");
+    };
 
-    $("btnCancelEdit").addEventListener("click", resetForm);
+    window.focusSpot = (name, lat, lng) => {
+      document.getElementById("tx-spot").value = name;
+      map.setView([lat, lng], 15);
+      showToast(`Spot "${name}" dipilih`);
+    };
 
-    // Render Ringkasan
-    function renderSummary() {
-      let totalIn = 0, totalOut = 0, totalCOD = 0, totalNon = 0, todayNet = 0;
-      const today = todayStr();
+    window.focusMerchant = (name, lastSpot) => {
+      document.getElementById("tx-merchant").value = name;
+      if (lastSpot) document.getElementById("tx-spot").value = lastSpot;
+      switchTab("input");
+      showToast(`Merchant "${name}" dipilih`);
+    };
 
-      for (const tx of allTx) {
-        const amt = Number(tx.amount || 0);
-        if (tx.type === "in") {
-          totalIn += amt;
-          if (tx.payment === "COD") totalCOD += amt;
-          else if (tx.payment === "Non-Tunai") totalNon += amt;
-          if (tx.date === today) todayNet += amt;
-        } else {
-          totalOut += amt;
-          if (tx.date === today) todayNet -= amt;
-        }
-      }
+    document.getElementById("pay-filter").addEventListener("change", render);
+    document.getElementById("pct-scope").addEventListener("change", renderAnalytics);
+    document.getElementById("spot-slot-filter").addEventListener("change", renderAnalytics);
 
-      const net = totalIn - totalOut;
-      $("sumIn").textContent = rp(totalIn);
-      $("sumOut").textContent = rp(totalOut);
-      $("sumNet").textContent = rp(net);
-      $("sumCOD").textContent = rp(totalCOD);
-      $("sumNonTunai").textContent = rp(totalNon);
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      if (!allEntries.length) return showToast("Belum ada data untuk export");
+      const rows = [["id", "date", "category", "payment", "merchant", "spot", "slot", "amount", "note"]];
+      allEntries.forEach((x) => {
+        const esc = (v) => `"${String(v || "").replaceAll('"', '""')}"`;
+        rows.push([x.id, x.date, x.category, x.payment || "cod", esc(x.merchant), esc(x.spot), x.slot || "", x.amount, esc(x.note)]);
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = `untung-bersih-ojol-${dateInput.value || todayStr}.csv`;
+      a.click();
+      showToast("CSV diunduh");
+    });
 
-      const pct = Math.max(0, Math.min(100, Math.round((todayNet / DAILY_TARGET) * 100)));
-      $("targetLabel").textContent = `${rp(todayNet)} / ${rp(DAILY_TARGET)} (${pct}%)`;
-      $("targetFill").style.width = `${pct}%`;
-    }
+    dateInput.addEventListener("change", render);
 
-    // Render Riwayat (Event delegation: tidak menumpuk listener)
-    function renderList() {
-      const fPay = $("filterPay").value;
-      const fDate = $("filterDate").value;
+    function renderAnalytics() {
+      const targetDate = dateInput.value || todayStr;
+      const targetMonth = targetDate.slice(0, 7);
+      const scope = document.getElementById("pct-scope").value;
+      const slotFilter = document.getElementById("spot-slot-filter").value;
 
-      const filtered = allTx.filter((tx) => {
-        if (fDate && tx.date !== fDate) return false;
-        if (fPay !== "ALL" && tx.payment !== fPay) return false;
+      const scopedOrders = allEntries.filter((x) => {
+        if (x.category !== "argo") return false;
+        if (scope === "day" && x.date !== targetDate) return false;
+        if (scope === "month" && !String(x.date || "").startsWith(targetMonth)) return false;
+        if (slotFilter !== "all" && (x.slot || getSlotFromTs(x.createdAt)) !== slotFilter) return false;
         return true;
       });
 
-      if (filtered.length === 0) {
-        $("txList").innerHTML = `<p style="font-size:13px;color:var(--muted);text-align:center;padding:12px;">Belum ada data.</p>`;
+      const totalOrders = scopedOrders.length;
+      document.getElementById("total-order-badge").textContent = `${totalOrders} order`;
+
+      const spotStats = {};
+      scopedOrders.forEach((x) => {
+        const sName = (x.spot || "Tanpa Spot").trim();
+        const sKey = slugKey(sName);
+        spotStats[sKey] = spotStats[sKey] || { key: sKey, name: sName, count: 0, total: 0 };
+        spotStats[sKey].count += 1;
+        spotStats[sKey].total += Number(x.amount) || 0;
+      });
+
+      const spotRows = Object.values(spotStats)
+        .map((s) => {
+          const meta = autoSpots[s.key] || {};
+          const lat = meta.lat ?? -6.974;
+          const lng = meta.lng ?? 110.072;
+          const dist = distanceKm(userCoords, { lat, lng });
+          return { ...s, pct: totalOrders ? Math.round((s.count / totalOrders) * 100) : 0, avg: s.count ? Math.round(s.total / s.count) : 0, lat, lng, dist, slot: meta.slot || "" };
+        })
+        .sort((a, b) => b.pct - a.pct || b.avg - a.avg);
+
+      markersLayer.clearLayers();
+      spotRows.forEach((s, i) => {
+        if (s.key === "umum") return;
+        L.marker([s.lat, s.lng]).bindPopup(`<b>#${i + 1} ${s.name}</b><br/>${s.pct}% (${s.count}/${totalOrders}) · Rata² ${formatRp(s.avg)}`).addTo(markersLayer);
+      });
+
+      const spotListEl = document.getElementById("spot-list");
+      spotListEl.innerHTML = spotRows.length
+        ? spotRows.map((s, i) => `
+            <button type="button" onclick="focusSpot('${s.name.replaceAll("'", "\\'")}', ${s.lat}, ${s.lng})" class="sp-muted w-full text-left p-2.5 rounded-sm bg-[#FAFAFA] border border-[#EFEFEF] space-y-1">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-extrabold truncate"><span class="text-[#EE4D2D]">#${i + 1}</span> ${s.name} <span class="text-[10px] font-medium text-[#888888]">${s.slot}${s.dist !== null ? ` · ${s.dist.toFixed(1)} km` : ""}</span></span>
+                <span class="text-[10px] font-black bg-[#FFF2EE] text-[#EE4D2D] px-1.5 py-0.5 rounded-sm shrink-0">${s.pct}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-[#E5E5E5] rounded-full overflow-hidden">
+                <div class="h-full bg-[#EE4D2D]" style="width:${s.pct}%"></div>
+              </div>
+              <p class="text-[10px] text-[#757575]">${s.count} dari ${totalOrders} order · Rata² argo ${formatRp(s.avg)}</p>
+            </button>
+          `).join("")
+        : `<p class="text-xs text-[#888888] text-center py-4">Belum ada order masuk.</p>`;
+
+      const mStats = {};
+      scopedOrders.forEach((x) => {
+        if (!x.merchant) return;
+        const mName = x.merchant.trim();
+        const mKey = slugKey(mName);
+        mStats[mKey] = mStats[mKey] || { key: mKey, name: mName, count: 0, total: 0 };
+        mStats[mKey].count += 1;
+        mStats[mKey].total += Number(x.amount) || 0;
+      });
+
+      const mRows = Object.values(mStats)
+        .map((m) => {
+          const meta = autoMerchants[m.key] || {};
+          return { ...m, pct: totalOrders ? Math.round((m.count / totalOrders) * 100) : 0, avg: m.count ? Math.round(m.total / m.count) : 0, lastSpot: meta.lastSpot || "" };
+        })
+        .sort((a, b) => b.pct - a.pct || b.count - a.count);
+
+      const merchantListEl = document.getElementById("merchant-list");
+      merchantListEl.innerHTML = mRows.length
+        ? mRows.map((m) => `
+            <button type="button" onclick="focusMerchant('${m.name.replaceAll("'", "\\'")}', '${(m.lastSpot || "").replaceAll("'", "\\'")}')" class="sp-muted w-full text-left p-2.5 rounded-sm bg-[#FAFAFA] border border-[#EFEFEF] space-y-1">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-extrabold truncate">${m.name}</span>
+                <span class="text-[10px] font-black bg-[#FFF2EE] text-[#EE4D2D] px-1.5 py-0.5 rounded-sm shrink-0">${m.pct}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-[#E5E5E5] rounded-full overflow-hidden">
+                <div class="h-full bg-[#FF6633]" style="width:${m.pct}%"></div>
+              </div>
+              <p class="text-[10px] text-[#757575]">${m.count} order · Rata² ${formatRp(m.avg)}${m.lastSpot ? ` · Spot: ${m.lastSpot}` : ""}</p>
+            </button>
+          `).join("")
+        : `<p class="text-xs text-[#888888] text-center py-4">Belum ada merchant tercatat.</p>`;
+    }
+
+    function render() {
+      const targetDate = dateInput.value || todayStr;
+      const targetMonth = targetDate.slice(0, 7);
+      const payFilter = document.getElementById("pay-filter").value;
+
+      const dayEntries = allEntries.filter((x) => x.date === targetDate);
+      const monthEntries = allEntries.filter((x) => String(x.date || "").startsWith(targetMonth));
+
+      let sumArgo = 0, sumOps = 0, sumMaint = 0, sumFood = 0;
+      let netCod = 0, netNonTunai = 0;
+
+      dayEntries.forEach((x) => {
+        const amt = Number(x.amount) || 0;
+        const isNonTunai = x.payment === "non_tunai";
+        const signed = x.category === "argo" ? amt : -amt;
+        if (isNonTunai) netNonTunai += signed; else netCod += signed;
+
+        if (x.category === "argo") sumArgo += amt;
+        if (x.category === "ops") sumOps += amt;
+        if (x.category === "maint") sumMaint += amt;
+        if (x.category === "food") sumFood += amt;
+      });
+
+      const netDaily = sumArgo - sumOps;
+      const netMaint = netDaily - sumMaint;
+      const netPocket = netMaint - sumFood;
+
+      const targetVal = Math.max(0, parseInt(localStorage.getItem("sp_target") || "150000", 10) || 0);
+      const pctTarget = targetVal > 0 ? Math.min(100, Math.max(0, Math.round((netPocket / targetVal) * 100))) : 0;
+      document.getElementById("target-bar").style.width = `${pctTarget}%`;
+      document.getElementById("target-label").textContent = targetVal > 0
+        ? `${pctTarget}% dari target ${formatRp(targetVal)} (sisa ${formatRp(Math.max(0, targetVal - netPocket))})`
+        : "Target belum diatur";
+
+      let mArgo = 0, mOps = 0, mMaint = 0, mFood = 0;
+      monthEntries.forEach((x) => {
+        const amt = Number(x.amount) || 0;
+        if (x.category === "argo") mArgo += amt;
+        if (x.category === "ops") mOps += amt;
+        if (x.category === "maint") mMaint += amt;
+        if (x.category === "food") mFood += amt;
+      });
+      const mPocket = mArgo - mOps - mMaint - mFood;
+
+      let allArgo = 0, allMaint = 0;
+      allEntries.forEach((x) => {
+        const amt = Number(x.amount) || 0;
+        if (x.category === "argo") allArgo += amt;
+        if (x.category === "maint") allMaint += amt;
+      });
+
+      const savingToday = Math.round(sumArgo * 0.1);
+      const savingTotal = Math.round(allArgo * 0.1) - allMaint;
+      document.getElementById("strip-saving").textContent = `Celengan 10% · Hari ini: ${formatRp(savingToday)} · Total: ${formatRp(savingTotal)}`;
+
+      document.getElementById("sum-argo").textContent = formatRp(sumArgo);
+      document.getElementById("sum-ops").textContent = formatRp(sumOps);
+      document.getElementById("sum-maint").textContent = formatRp(sumMaint);
+      document.getElementById("sum-food").textContent = formatRp(sumFood);
+
+      document.getElementById("net-daily").textContent = formatRp(netDaily);
+      document.getElementById("net-maintenance").textContent = formatRp(netMaint);
+      document.getElementById("net-cod").textContent = formatRp(netCod);
+      document.getElementById("net-nontunai").textContent = formatRp(netNonTunai);
+
+      const netPocketEl = document.getElementById("net-pocket");
+      netPocketEl.textContent = formatRp(netPocket);
+      netPocketEl.className = "text-3xl font-black tracking-tight " + (netPocket >= 0 ? "text-[#EE4D2D]" : "text-rose-600");
+
+      document.getElementById("month-label").textContent = targetMonth;
+      document.getElementById("month-argo").textContent = formatRp(mArgo);
+      document.getElementById("month-motor").textContent = formatRp(mOps + mMaint);
+      document.getElementById("month-food").textContent = formatRp(mFood);
+      const mPocketEl = document.getElementById("month-pocket");
+      mPocketEl.textContent = formatRp(mPocket);
+      mPocketEl.className = "text-xs font-black " + (mPocket >= 0 ? "text-[#EE4D2D]" : "text-rose-600");
+
+      const visibleEntries = dayEntries.filter((x) => payFilter === "all" || (x.payment || "cod") === payFilter);
+      document.getElementById("tx-count").textContent = visibleEntries.length + " item";
+
+      const listEl = document.getElementById("tx-list");
+      if (visibleEntries.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-[#888888] text-center py-5">Belum ada catatan untuk filter ini.</p>`;
+        renderAnalytics();
         return;
       }
 
-      $("txList").innerHTML = filtered.map((tx) => {
-        const isIn = tx.type === "in";
-        const badgeClass = tx.payment === "COD" ? "cod" : (tx.payment === "Non-Tunai" ? "nontunai" : "");
+      listEl.innerHTML = visibleEntries.map((item) => {
+        const meta = catMeta[item.category] || catMeta.ops;
+        const payLabel = item.payment === "non_tunai" ? "Non-Tunai" : "COD";
+        const time = item.createdAt ? new Date(item.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
+        const mBadge = item.merchant ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-[#FFF2EE] text-[#EE4D2D]">${item.merchant}</span>` : "";
+        const sBadge = item.spot ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-200/80 text-slate-700">${item.spot}</span>` : "";
         return `
-          <div class="tx-item">
-            <div>
-              <div class="tx-title">${escapeHtml(tx.merchant || tx.category)}</div>
-              <div class="tx-meta">
-                ${tx.date} • ${escapeHtml(tx.spot || "-")}
-                ${isIn ? `<span class="badge ${badgeClass}">${escapeHtml(tx.payment || "")}</span>` : ""}
+          <div class="sp-muted flex items-center justify-between p-2.5 rounded-sm bg-[#FAFAFA] border border-[#EFEFEF] gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm ${meta.badge}">${meta.label}</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-800 text-white">${payLabel}</span>
+                ${mBadge}
+                ${sBadge}
+                <span class="text-[9px] text-[#999999]">${time}</span>
               </div>
+              <p class="text-xs font-semibold truncate mt-1">${item.note}</p>
             </div>
-            <div class="tx-right">
-              <div class="stat-val ${isIn ? "text-green" : "text-red"}">
-                ${isIn ? "+" : "-"}${rp(tx.amount)}
-              </div>
-              <div class="tx-actions">
-                <button class="mini-btn" data-action="edit" data-id="${tx.id}">Edit</button>
-                <button class="mini-btn del" data-action="del" data-id="${tx.id}">Hapus</button>
-              </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs font-black ${meta.color}">${meta.sign}${formatRp(item.amount)}</span>
+              <button type="button" onclick="editEntry('${item.id}')" class="text-[10px] font-bold text-[#EE4D2D] px-1">Edit</button>
+              <button type="button" onclick="deleteEntry('${item.id}')" class="text-xs text-[#999999] hover:text-rose-600 px-0.5" title="Hapus">✕</button>
             </div>
           </div>
         `;
       }).join("");
-    }
 
-    // Event Delegation untuk Edit / Hapus (dipasang SEKALI saja)
-    $("txList").addEventListener("click", async (e) => {
-      const btn = e.target.closest("button[data-action]");
-      if (!btn) return;
-      const id = btn.dataset.id;
-      const action = btn.dataset.action;
-
-      if (action === "del") {
-        if (!confirm("Hapus transaksi ini?")) return;
-        await remove(ref(db, `transactions/${id}`));
-      } else if (action === "edit") {
-        const tx = allTx.find((x) => x.id === id);
-        if (!tx) return;
-        $("editId").value = tx.id;
-        $("txType").value = tx.type;
-        $("payWrap").classList.toggle("hidden", tx.type !== "in");
-        $("txCat").value = tx.category || "ShopeeFood";
-        $("txAmount").value = tx.amount;
-        if (tx.payment === "COD" || tx.payment === "Non-Tunai") $("txPay").value = tx.payment;
-        $("txMerchant").value = tx.merchant || "";
-        $("txSpot").value = tx.spot === "Tidak ditentukan" ? "" : (tx.spot || "");
-        $("txDate").value = tx.date || todayStr();
-        $("formTitle").textContent = "Edit Transaksi";
-        $("btnSave").textContent = "Update Transaksi";
-        $("btnCancelEdit").classList.remove("hidden");
-        document.querySelector('[data-tab="tabInput"]').click();
-      }
-    });
-
-    // Spot Ranking & Peta Leaflet
-    function initMap() {
-      if (map) return;
-      map = L.map("map").setView([-6.968, 110.068], 13); // Sekitar Weleri, Kendal
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap"
-      }).addTo(map);
-      markerGroup = L.layerGroup().addTo(map);
-    }
-
-    function renderSpots() {
-      const orders = allTx.filter((t) => t.type === "in");
-      const total = orders.length;
-      const counts = {};
-      orders.forEach((o) => {
-        const s = o.spot || "Tidak ditentukan";
-        counts[s] = (counts[s] || 0) + 1;
-      });
-
-      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-      $("spotRanking").innerHTML = sorted.length === 0
-        ? `<p style="font-size:13px;color:var(--muted);">Belum ada order masuk.</p>`
-        : sorted.map(([spot, cnt]) => {
-            const pct = total ? Math.round((cnt / total) * 100) : 0;
-            return `<div class="rank-row"><span>${escapeHtml(spot)}</span><strong>${cnt} order (${pct}%)</strong></div>`;
-          }).join("");
-
-      if (markerGroup) {
-        markerGroup.clearLayers();
-        orders.forEach((o) => {
-          if (o.lat && o.lng) {
-            L.marker([o.lat, o.lng])
-              .bindPopup(`<b>${escapeHtml(o.merchant)}</b><br>${escapeHtml(o.spot)}<br>${rp(o.amount)}`)
-              .addTo(markerGroup);
-          }
-        });
-      }
-    }
-
-    $("btnGps").addEventListener("click", () => {
-      if (!navigator.geolocation) return alert("GPS tidak didukung browser.");
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          userLatLng = [pos.coords.latitude, pos.coords.longitude];
-          initMap();
-          map.setView(userLatLng, 15);
-          L.circleMarker(userLatLng, { radius: 8, color: "#1a73e8" })
-            .bindPopup("Lokasi kamu saat ini").addTo(map).openPopup();
-        },
-        (err) => alert("Gagal mengambil lokasi: " + err.message)
-      );
-    });
-
-    // Export CSV
-    $("btnExport").addEventListener("click", () => {
-      if (allTx.length === 0) return alert("Belum ada data untuk diekspor.");
-      const header = ["Tanggal", "Jenis", "Kategori", "Pembayaran", "Merchant", "Spot", "Nominal"];
-      const rows = allTx.map((t) => [
-        t.date, t.type === "in" ? "Pemasukan" : "Pengeluaran",
-        t.category, t.payment, `"${(t.merchant || "").replace(/"/g, '""')}"`,
-        `"${(t.spot || "").replace(/"/g, '""')}"`, t.amount
-      ].join(","));
-      const csv = [header.join(","), ...rows].join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `untung-bersih-ojol-${todayStr()}.csv`;
-      a.click();
-    });
-
-    function escapeHtml(s) {
-      return String(s || "").replace(/[&<>"']/g, (c) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
+      renderAnalytics();
     }
   </script>
 </body>
