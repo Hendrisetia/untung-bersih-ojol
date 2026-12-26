@@ -24,14 +24,14 @@
     body.night-mode .sp-card { background-color: #1E1E1E; border-color: #2F2F2F; }
     body.night-mode .sp-muted { background-color: #262626; border-color: #363636; color: #E2E2E2; }
     body.night-mode input, body.night-mode select { background-color: #242424; border-color: #3D3D3D; color: #F3F3F3; }
-    .safe-pb { padding-bottom: calc(84px + env(safe-area-inset-bottom, 12px)); }
+    .safe-pb { padding-bottom: calc(88px + env(safe-area-inset-bottom, 12px)); }
     .nav-safe-pb { padding-bottom: env(safe-area-inset-bottom, 8px); }
     #spot-map { height: 220px; border-radius: 0.25rem; z-index: 1; }
     .tab-panel { display: none; animation: spFade 0.15s ease-out; }
     .tab-panel.active { display: block; }
     @keyframes spFade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
     #toast {
-      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(18px);
+      position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%) translateY(18px);
       opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 60;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -43,6 +43,7 @@
     Tersimpan
   </div>
 
+  <!-- Header -->
   <header class="bg-gradient-to-b from-[#EE4D2D] to-[#FF6633] text-white sticky top-0 z-30 shadow-sm">
     <div class="max-w-md mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
       <div class="min-w-0">
@@ -61,20 +62,52 @@
       </div>
     </div>
 
+    <!-- Sub-bar Celengan COD/Non-Tunai & Outbox -->
     <div class="bg-[#FFF2EE] text-[#EE4D2D] border-t border-[#EE4D2D]/15">
       <div class="max-w-md mx-auto px-3.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-bold">
-        <span id="strip-saving" class="truncate">Celengan 10%: Rp 0</span>
+        <span id="strip-saving" class="truncate">Celengan 10%: COD Rp 0 · Non-Tunai Rp 0</span>
         <button type="button" id="btn-outbox-sync" class="hidden bg-[#EE4D2D] text-white px-2 py-0.5 rounded-sm shrink-0">
-          Sync Pending (<span id="outbox-count">0</span>)
+          Sync (<span id="outbox-count">0</span>)
         </button>
       </div>
     </div>
   </header>
 
+  <!-- Undo Banner -->
+  <div id="undo-bar" class="hidden fixed bottom-16 inset-x-0 z-40 px-3">
+    <div class="max-w-md mx-auto bg-[#222222] text-white rounded-sm px-3 py-2 flex items-center justify-between gap-2 shadow-lg text-xs">
+      <span id="undo-text" class="truncate">Item dipindah ke sampah</span>
+      <button type="button" id="btn-undo" class="bg-[#EE4D2D] text-white font-extrabold text-[11px] px-2.5 py-1 rounded-sm shrink-0">
+        UNDO
+      </button>
+    </div>
+  </div>
+
   <main class="max-w-md mx-auto px-3 pt-3 space-y-2.5">
 
     <!-- TAB 1: RINGKASAN -->
     <div id="tab-dashboard" class="tab-panel active space-y-2.5">
+      <!-- Quick Date & Filter -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-today" class="text-[10px] font-extrabold bg-white border border-[#E5E5E5] text-[#EE4D2D] px-2.5 py-1 rounded-sm">Hari Ini</button>
+          <button type="button" id="btn-reset-filter" class="text-[10px] font-bold bg-white border border-[#E5E5E5] text-[#555555] px-2.5 py-1 rounded-sm">Reset Filter</button>
+        </div>
+        <button type="button" id="btn-toggle-trash" class="text-[10px] font-bold bg-white border border-[#E5E5E5] text-[#555555] px-2.5 py-1 rounded-sm">
+          Sampah (<span id="trash-count">0</span>)
+        </button>
+      </div>
+
+      <!-- Recycle Bin Panel -->
+      <section id="trash-panel" class="hidden sp-card bg-white rounded-md border border-amber-300 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-amber-700">Sampah Lokal (Bisa Dipulihkan)</h3>
+          <button type="button" id="btn-empty-trash" class="text-[10px] font-bold text-rose-600">Kosongkan</button>
+        </div>
+        <div id="trash-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+      </section>
+
+      <!-- Target Harian -->
       <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
         <div class="flex items-center justify-between gap-2 mb-1.5">
           <span class="text-[11px] font-extrabold">Target Untung Bersih Harian</span>
@@ -89,6 +122,7 @@
         <p id="target-label" class="text-[10px] text-[#757575] mt-1">0% dari target</p>
       </section>
 
+      <!-- Hero Saldo Bersih + COD vs Non-Tunai -->
       <section class="sp-card bg-white rounded-md border border-[#EAEAEA] overflow-hidden">
         <div class="bg-gradient-to-r from-[#EE4D2D] to-[#F53D2D] px-4 py-2 flex items-center justify-between text-white">
           <span class="text-[11px] font-extrabold uppercase tracking-wide">Uang Bersih di Kantong</span>
@@ -120,6 +154,7 @@
         </div>
       </section>
 
+      <!-- 4 Kategori -->
       <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
         <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-extrabold">Rincian Kategori Hari Ini</h3>
@@ -145,6 +180,29 @@
         </div>
       </section>
 
+      <!-- Rekap 7 Hari -->
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-xs font-extrabold">Rekap 7 Hari Terakhir</p>
+          <p id="week-pocket" class="text-xs font-black text-[#EE4D2D]">Rp 0</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="sp-muted bg-[#FAFAFA] border border-[#EFEFEF] rounded-sm p-2">
+            <p class="text-[9px] text-[#757575] font-semibold">ARGO 7H</p>
+            <p id="week-argo" class="text-xs font-extrabold mt-0.5">Rp 0</p>
+          </div>
+          <div class="sp-muted bg-[#FAFAFA] border border-[#EFEFEF] rounded-sm p-2">
+            <p class="text-[9px] text-[#757575] font-semibold">OPS+SERVIS</p>
+            <p id="week-motor" class="text-xs font-extrabold mt-0.5">Rp 0</p>
+          </div>
+          <div class="sp-muted bg-[#FAFAFA] border border-[#EFEFEF] rounded-sm p-2">
+            <p class="text-[9px] text-[#757575] font-semibold">MAKAN 7H</p>
+            <p id="week-food" class="text-xs font-extrabold mt-0.5">Rp 0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rekap Bulan -->
       <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
         <div class="flex items-center justify-between mb-2">
           <p class="text-xs font-extrabold">Rekap Bulan <span id="month-label" class="text-[#757575] font-semibold">-</span></p>
@@ -166,6 +224,7 @@
         </div>
       </section>
 
+      <!-- Riwayat + Multi-Select -->
       <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
         <div class="flex items-center justify-between gap-2 mb-2">
           <h3 class="text-xs font-extrabold">Riwayat Transaksi</h3>
@@ -192,9 +251,7 @@
               class="text-[10px] font-extrabold bg-rose-600 disabled:opacity-40 text-white px-2.5 py-1 rounded-sm">
               Hapus (<span id="selected-count">0</span>)
             </button>
-            <button type="button" id="btn-cancel-select" class="text-[10px] font-bold text-[#555555] px-1.5 py-1">
-              Batal
-            </button>
+            <button type="button" id="btn-cancel-select" class="text-[10px] font-bold text-[#555555] px-1.5 py-1">Batal</button>
           </div>
         </div>
 
@@ -320,6 +377,28 @@
           <p class="text-xs text-[#888888] text-center py-4">Belum ada merchant tercatat.</p>
         </div>
       </section>
+
+      <!-- Kelola Typo Auto-Master -->
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-extrabold">Kelola Master Spot &amp; Merchant</h4>
+          <button type="button" id="btn-toggle-master" class="text-[10px] font-bold text-[#EE4D2D]">Buka</button>
+        </div>
+        <div id="master-manager" class="hidden space-y-2 pt-1">
+          <div class="grid grid-cols-2 gap-1.5">
+            <select id="master-type" class="text-[10px] font-bold border border-[#DCDCDC] rounded-sm px-2 py-1.5">
+              <option value="spot">Spot</option>
+              <option value="merchant">Merchant</option>
+            </select>
+            <select id="master-source" class="text-[10px] font-bold border border-[#DCDCDC] rounded-sm px-2 py-1.5"></select>
+          </div>
+          <div class="flex gap-1.5">
+            <input type="text" id="master-rename" placeholder="Gabung/rename jadi..." class="flex-1 text-[10px] border border-[#DCDCDC] rounded-sm px-2 py-1.5" />
+            <button type="button" id="btn-master-merge" class="text-[10px] font-bold bg-[#EE4D2D] text-white px-2.5 py-1.5 rounded-sm">Gabung</button>
+            <button type="button" id="btn-master-del" class="text-[10px] font-bold bg-rose-600 text-white px-2.5 py-1.5 rounded-sm">Hapus</button>
+          </div>
+        </div>
+      </section>
     </div>
 
   </main>
@@ -426,7 +505,8 @@
     const TX_PATH = "untung_bersih_ojol";
     const SPOT_AUTO_PATH = "spots_auto";
     const MERCHANT_AUTO_PATH = "merchants_auto";
-    const OUTBOX_KEY = "sp_outbox_v2";
+    const OUTBOX_KEY = "sp_outbox_v3";
+    const TRASH_KEY = "sp_trash_v1";
 
     const app = initializeApp(firebaseConfig);
     isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
@@ -442,15 +522,18 @@
     let selectedCat = "argo";
     let selectedPay = "cod";
     let userCoords = null;
+    let userMarker = null;
     let isListening = false;
     let isSaving = false;
     let isFlushing = false;
 
-    // Multi-select state
     let selectMode = false;
     let selectedIds = new Set();
     let isDeleting = false;
     let lastVisibleIds = [];
+
+    let undoTimer = null;
+    let lastDeletedBatch = [];
 
     const statusEl = document.getElementById("status-db");
     const statusDot = document.getElementById("status-dot");
@@ -491,6 +574,114 @@
       food:  { label: "Makan / Pribadi", color: "text-rose-600", badge: "bg-rose-50 text-rose-700", sign: "-" }
     };
 
+    // Trash / Recycle Bin
+    function getTrash() {
+      try { return JSON.parse(localStorage.getItem(TRASH_KEY) || "[]"); } catch { return []; }
+    }
+    function setTrash(arr) {
+      localStorage.setItem(TRASH_KEY, JSON.stringify(arr.slice(0, 100)));
+      renderTrash();
+    }
+    function renderTrash() {
+      const trash = getTrash();
+      document.getElementById("trash-count").textContent = String(trash.length);
+      const list = document.getElementById("trash-list");
+      list.innerHTML = trash.length
+        ? trash.map((t, idx) => `
+            <div class="sp-muted flex items-center justify-between text-[11px] bg-[#FAFAFA] border border-[#EFEFEF] rounded-sm p-2 gap-2">
+              <span class="truncate">${t.date || ""} · ${t.note || ""} (${formatRp(t.amount)})</span>
+              <button type="button" onclick="restoreTrash(${idx})" class="text-[10px] font-extrabold text-emerald-600 shrink-0">Pulihkan</button>
+            </div>
+          `).join("")
+        : `<p class="text-[11px] text-[#888888] text-center py-2">Sampah kosong.</p>`;
+    }
+    window.restoreTrash = async (idx) => {
+      const trash = getTrash();
+      const item = trash[idx];
+      if (!item) return;
+      const { id, deletedAt, ...payload } = item;
+      try {
+        await push(txRef, payload);
+        trash.splice(idx, 1);
+        setTrash(trash);
+        showToast("Catatan dipulihkan!");
+      } catch {
+        enqueueOutbox({ op: "add", payload });
+        trash.splice(idx, 1);
+        setTrash(trash);
+        showToast("Dipulihkan ke antrian offline");
+      }
+    };
+    document.getElementById("btn-toggle-trash").addEventListener("click", () => {
+      document.getElementById("trash-panel").classList.toggle("hidden");
+    });
+    document.getElementById("btn-empty-trash").addEventListener("click", () => {
+      setTrash([]);
+      showToast("Sampah dikosongkan");
+    });
+    document.getElementById("btn-undo").addEventListener("click", async () => {
+      if (!lastDeletedBatch.length) return;
+      const batch = [...lastDeletedBatch];
+      lastDeletedBatch = [];
+      document.getElementById("undo-bar").classList.add("hidden");
+      clearTimeout(undoTimer);
+      for (const item of batch) {
+        const { id, deletedAt, ...payload } = item;
+        try { await push(txRef, payload); } catch { enqueueOutbox({ op: "add", payload }); }
+      }
+      const remainingTrash = getTrash().filter((t) => !batch.some((b) => b.id === t.id));
+      setTrash(remainingTrash);
+      showToast("Undo berhasil!");
+    });
+    renderTrash();
+
+    // Outbox (add / update / delete)
+    function getOutbox() {
+      try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch { return []; }
+    }
+    function setOutbox(arr) {
+      localStorage.setItem(OUTBOX_KEY, JSON.stringify(arr));
+      const btn = document.getElementById("btn-outbox-sync");
+      document.getElementById("outbox-count").textContent = String(arr.length);
+      btn.classList.toggle("hidden", arr.length === 0);
+    }
+    function enqueueOutbox(job) {
+      const q = getOutbox();
+      q.push({ ...job, queuedAt: Date.now() });
+      setOutbox(q);
+    }
+    async function flushOutbox() {
+      if (isFlushing || !navigator.onLine) return;
+      const queue = getOutbox();
+      if (!queue.length) return;
+      isFlushing = true;
+      const remain = [];
+      const existingClientIds = new Set(allEntries.map((x) => x.clientId).filter(Boolean));
+      for (const job of queue) {
+        try {
+          if (job.op === "add") {
+            if (!job.payload?.clientId || !existingClientIds.has(job.payload.clientId)) {
+              await push(txRef, job.payload);
+              await syncMasterAuto(job.payload);
+            }
+          } else if (job.op === "update" && job.id) {
+            await update(ref(db, `${TX_PATH}/${job.id}`), job.payload);
+          } else if (job.op === "delete" && job.id) {
+            await remove(ref(db, `${TX_PATH}/${job.id}`));
+          }
+        } catch {
+          remain.push(job);
+        }
+      }
+      setOutbox(remain);
+      isFlushing = false;
+      if (queue.length && !remain.length) showToast("Antrian offline tersinkron!");
+    }
+    document.getElementById("btn-outbox-sync").addEventListener("click", flushOutbox);
+    window.addEventListener("online", flushOutbox);
+    setOutbox(getOutbox());
+
+    // Multi-select
     function updateBulkUI() {
       bulkBar.classList.toggle("hidden", !selectMode);
       btnToggleSelect.textContent = selectMode ? "Selesai" : "Pilih";
@@ -498,40 +689,42 @@
       btnDeleteSelected.disabled = selectedIds.size === 0 || isDeleting;
       selectAllTx.checked = lastVisibleIds.length > 0 && lastVisibleIds.every((id) => selectedIds.has(id));
     }
-
     function exitSelectMode() {
       selectMode = false;
       selectedIds.clear();
       updateBulkUI();
     }
-
     btnToggleSelect.addEventListener("click", () => {
       selectMode = !selectMode;
       if (!selectMode) selectedIds.clear();
       updateBulkUI();
       render();
     });
-
-    btnCancelSelect.addEventListener("click", () => {
-      exitSelectMode();
-      render();
-    });
-
+    btnCancelSelect.addEventListener("click", () => { exitSelectMode(); render(); });
     selectAllTx.addEventListener("change", (e) => {
-      if (e.target.checked) {
-        lastVisibleIds.forEach((id) => selectedIds.add(id));
-      } else {
-        lastVisibleIds.forEach((id) => selectedIds.delete(id));
-      }
+      if (e.target.checked) lastVisibleIds.forEach((id) => selectedIds.add(id));
+      else lastVisibleIds.forEach((id) => selectedIds.delete(id));
       updateBulkUI();
       render();
     });
-
     window.toggleSelectTx = (id) => {
       if (selectedIds.has(id)) selectedIds.delete(id);
       else selectedIds.add(id);
       updateBulkUI();
     };
+
+    function showUndoBatch(batch) {
+      lastDeletedBatch = batch;
+      const trash = getTrash();
+      setTrash([...batch.map((b) => ({ ...b, deletedAt: Date.now() })), ...trash]);
+      document.getElementById("undo-text").textContent = `${batch.length} item dipindah ke sampah`;
+      document.getElementById("undo-bar").classList.remove("hidden");
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        document.getElementById("undo-bar").classList.add("hidden");
+        lastDeletedBatch = [];
+      }, 6000);
+    }
 
     btnDeleteSelected.addEventListener("click", async () => {
       if (isDeleting || selectedIds.size === 0) return;
@@ -545,14 +738,14 @@
       updateBulkUI();
       btnDeleteSelected.textContent = "Menghapus...";
 
+      const batch = allEntries.filter((x) => ids.includes(x.id));
       try {
         for (const id of ids) {
-          await remove(ref(db, `${TX_PATH}/${id}`));
+          try { await remove(ref(db, `${TX_PATH}/${id}`)); }
+          catch { enqueueOutbox({ op: "delete", id }); }
         }
-        showToast(`${ids.length} catatan dihapus`);
+        showUndoBatch(batch);
         exitSelectMode();
-      } catch (err) {
-        showToast("Gagal hapus: " + err.message);
       } finally {
         isDeleting = false;
         btnDeleteSelected.innerHTML = `Hapus (<span id="selected-count">0</span>)`;
@@ -560,23 +753,30 @@
       }
     });
 
-    function getOutbox() {
-      try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch { return []; }
+    // Map + User Marker
+    const map = L.map("spot-map").setView([-6.974, 110.072], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OSM" }).addTo(map);
+    const markersLayer = L.layerGroup().addTo(map);
+
+    function drawUserMarker() {
+      if (!userCoords) return;
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.circleMarker([userCoords.lat, userCoords.lng], {
+        radius: 8, color: "#FFFFFF", weight: 2, fillColor: "#2563EB", fillOpacity: 1
+      }).bindPopup("Posisi Saya").addTo(map);
     }
-    function setOutbox(arr) {
-      const unique = [];
-      const seen = new Set();
-      for (const item of arr) {
-        const key = item.clientId || `${item.createdAt}_${item.amount}_${item.category}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        unique.push({ ...item, clientId: key });
-      }
-      localStorage.setItem(OUTBOX_KEY, JSON.stringify(unique));
-      const btn = document.getElementById("btn-outbox-sync");
-      document.getElementById("outbox-count").textContent = String(unique.length);
-      btn.classList.toggle("hidden", unique.length === 0);
+
+    function captureGps() {
+      if (!navigator.geolocation) return showToast("GPS tidak tersedia");
+      navigator.geolocation.getCurrentPosition((pos) => {
+        userCoords = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
+        document.getElementById("gps-radius-label").textContent = `GPS aktif: ${userCoords.lat}, ${userCoords.lng}`;
+        drawUserMarker();
+        map.setView([userCoords.lat, userCoords.lng], 14);
+        renderAnalytics();
+      }, () => showToast("Gagal ambil GPS"));
     }
+    document.getElementById("btn-refresh-gps").addEventListener("click", captureGps);
 
     async function syncMasterAuto(payload) {
       if (payload.merchant) {
@@ -600,49 +800,6 @@
         }).catch(() => {});
       }
     }
-
-    async function writeEntryToFirebase(payload) {
-      const existingIds = new Set(allEntries.map((x) => x.clientId).filter(Boolean));
-      if (payload.clientId && existingIds.has(payload.clientId)) return;
-      await push(txRef, payload);
-      await syncMasterAuto(payload);
-    }
-
-    async function flushOutbox() {
-      if (isFlushing || !navigator.onLine) return;
-      const queue = getOutbox();
-      if (!queue.length) return;
-      isFlushing = true;
-      const remain = [];
-      for (const item of queue) {
-        try {
-          await writeEntryToFirebase(item);
-        } catch {
-          remain.push(item);
-        }
-      }
-      setOutbox(remain);
-      isFlushing = false;
-      if (queue.length && !remain.length) showToast("Antrian offline tersinkron!");
-    }
-    document.getElementById("btn-outbox-sync").addEventListener("click", flushOutbox);
-    window.addEventListener("online", flushOutbox);
-    setOutbox(getOutbox());
-
-    const map = L.map("spot-map").setView([-6.974, 110.072], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OSM" }).addTo(map);
-    const markersLayer = L.layerGroup().addTo(map);
-
-    function captureGps() {
-      if (!navigator.geolocation) return showToast("GPS tidak tersedia");
-      navigator.geolocation.getCurrentPosition((pos) => {
-        userCoords = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
-        document.getElementById("gps-radius-label").textContent = `GPS aktif: ${userCoords.lat}, ${userCoords.lng}`;
-        map.setView([userCoords.lat, userCoords.lng], 14);
-        renderAnalytics();
-      }, () => showToast("Gagal ambil GPS"));
-    }
-    document.getElementById("btn-refresh-gps").addEventListener("click", captureGps);
 
     function initListeners() {
       if (isListening) return;
@@ -680,7 +837,43 @@
     function syncDatalists() {
       document.getElementById("spot-datalist").innerHTML = Object.values(autoSpots).map((s) => `<option value="${s.name}">`).join("");
       document.getElementById("merchant-datalist").innerHTML = Object.values(autoMerchants).map((m) => `<option value="${m.name}">`).join("");
+      refreshMasterSelect();
     }
+
+    // Kelola Master Spot / Merchant
+    const masterTypeEl = document.getElementById("master-type");
+    const masterSourceEl = document.getElementById("master-source");
+    function refreshMasterSelect() {
+      const mapObj = masterTypeEl.value === "spot" ? autoSpots : autoMerchants;
+      masterSourceEl.innerHTML = Object.entries(mapObj)
+        .map(([k, v]) => `<option value="${k}">${v.name || k}</option>`)
+        .join("");
+    }
+    masterTypeEl.addEventListener("change", refreshMasterSelect);
+    document.getElementById("btn-toggle-master").addEventListener("click", () => {
+      document.getElementById("master-manager").classList.toggle("hidden");
+    });
+    document.getElementById("btn-master-merge").addEventListener("click", async () => {
+      const type = masterTypeEl.value;
+      const oldKey = masterSourceEl.value;
+      const newName = document.getElementById("master-rename").value.trim();
+      if (!oldKey || !newName) return showToast("Pilih item & isi nama baru");
+      const newKey = slugKey(newName);
+      const path = type === "spot" ? SPOT_AUTO_PATH : MERCHANT_AUTO_PATH;
+      const srcObj = type === "spot" ? autoSpots[oldKey] : autoMerchants[oldKey];
+      await set(ref(db, `${path}/${newKey}`), { ...(srcObj || {}), name: newName, lastSeen: Date.now() });
+      if (oldKey !== newKey) await remove(ref(db, `${path}/${oldKey}`));
+      document.getElementById("master-rename").value = "";
+      showToast("Master digabung!");
+    });
+    document.getElementById("btn-master-del").addEventListener("click", async () => {
+      const type = masterTypeEl.value;
+      const key = masterSourceEl.value;
+      if (!key || !confirm("Hapus master ini?")) return;
+      const path = type === "spot" ? SPOT_AUTO_PATH : MERCHANT_AUTO_PATH;
+      await remove(ref(db, `${path}/${key}`));
+      showToast("Master dihapus");
+    });
 
     function paintCatButtons() {
       document.querySelectorAll(".cat-btn").forEach((b) => {
@@ -698,7 +891,6 @@
           : "pay-btn py-2 px-3 rounded-sm text-xs font-bold border border-[#E5E5E5] bg-white text-[#555555]";
       });
     }
-
     document.querySelectorAll(".cat-btn").forEach((btn) => btn.addEventListener("click", () => { selectedCat = btn.dataset.cat; paintCatButtons(); }));
     document.querySelectorAll(".pay-btn").forEach((btn) => btn.addEventListener("click", () => { selectedPay = btn.dataset.pay; paintPayButtons(); }));
 
@@ -747,6 +939,7 @@
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             userCoords = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
+            drawUserMarker();
             resolve(userCoords);
           },
           () => resolve(userCoords),
@@ -790,10 +983,15 @@
         };
 
         if (editId) {
-          await update(ref(db, `${TX_PATH}/${editId}`), payload);
-          await syncMasterAuto(payload);
+          try {
+            await update(ref(db, `${TX_PATH}/${editId}`), payload);
+            await syncMasterAuto(payload);
+            showToast("Catatan diupdate!");
+          } catch {
+            enqueueOutbox({ op: "update", id: editId, payload });
+            showToast("Update masuk antrian offline");
+          }
           resetEditMode();
-          showToast("Catatan diupdate!");
           switchTab("dashboard");
           return;
         }
@@ -801,17 +999,13 @@
         try {
           await push(txRef, payload);
           await syncMasterAuto(payload);
-          resetEditMode();
           showToast("Tersimpan ke Firebase!");
-          switchTab("dashboard");
-        } catch (err) {
-          const q = getOutbox();
-          q.push(payload);
-          setOutbox(q);
-          resetEditMode();
-          showToast("Gagal DB, masuk antrian offline");
-          switchTab("dashboard");
+        } catch {
+          enqueueOutbox({ op: "add", payload });
+          showToast("Masuk antrian offline");
         }
+        resetEditMode();
+        switchTab("dashboard");
       } finally {
         isSaving = false;
         submitBtn.disabled = false;
@@ -820,10 +1014,12 @@
     });
 
     window.deleteEntry = async (id) => {
-      if (!confirm("Hapus catatan ini?")) return;
-      await remove(ref(db, `${TX_PATH}/${id}`));
+      const target = allEntries.find((x) => x.id === id);
+      if (!target) return;
+      try { await remove(ref(db, `${TX_PATH}/${id}`)); }
+      catch { enqueueOutbox({ op: "delete", id }); }
       selectedIds.delete(id);
-      showToast("Catatan dihapus");
+      showUndoBatch([target]);
     };
 
     window.focusSpot = (name, lat, lng) => {
@@ -831,7 +1027,6 @@
       map.setView([lat, lng], 15);
       showToast(`Spot "${name}" dipilih`);
     };
-
     window.focusMerchant = (name, lastSpot) => {
       document.getElementById("tx-merchant").value = name;
       if (lastSpot) document.getElementById("tx-spot").value = lastSpot;
@@ -839,10 +1034,19 @@
       showToast(`Merchant "${name}" dipilih`);
     };
 
-    document.getElementById("pay-filter").addEventListener("change", () => {
+    document.getElementById("btn-today").addEventListener("click", () => {
+      dateInput.value = todayStr;
       selectedIds.clear();
       render();
     });
+    document.getElementById("btn-reset-filter").addEventListener("click", () => {
+      dateInput.value = todayStr;
+      document.getElementById("pay-filter").value = "all";
+      selectedIds.clear();
+      render();
+    });
+    document.getElementById("pay-filter").addEventListener("change", () => { selectedIds.clear(); render(); });
+    dateInput.addEventListener("change", () => { selectedIds.clear(); render(); });
     document.getElementById("pct-scope").addEventListener("change", renderAnalytics);
     document.getElementById("spot-slot-filter").addEventListener("change", renderAnalytics);
 
@@ -858,11 +1062,6 @@
       a.download = `untung-bersih-ojol-${dateInput.value || todayStr}.csv`;
       a.click();
       showToast("CSV diunduh");
-    });
-
-    dateInput.addEventListener("change", () => {
-      selectedIds.clear();
-      render();
     });
 
     function renderAnalytics() {
@@ -907,17 +1106,14 @@
         L.marker([s.lat, s.lng]).bindPopup(`<b>#${i + 1} ${s.name}</b><br/>${s.pct}% (${s.count}/${totalOrders}) · Rata² ${formatRp(s.avg)}`).addTo(markersLayer);
       });
 
-      const spotListEl = document.getElementById("spot-list");
-      spotListEl.innerHTML = spotRows.length
+      document.getElementById("spot-list").innerHTML = spotRows.length
         ? spotRows.map((s, i) => `
             <button type="button" onclick="focusSpot('${s.name.replaceAll("'", "\\'")}', ${s.lat}, ${s.lng})" class="sp-muted w-full text-left p-2.5 rounded-sm bg-[#FAFAFA] border border-[#EFEFEF] space-y-1">
               <div class="flex justify-between items-center text-xs">
                 <span class="font-extrabold truncate"><span class="text-[#EE4D2D]">#${i + 1}</span> ${s.name} <span class="text-[10px] font-medium text-[#888888]">${s.slot}${s.dist !== null ? ` · ${s.dist.toFixed(1)} km` : ""}</span></span>
                 <span class="text-[10px] font-black bg-[#FFF2EE] text-[#EE4D2D] px-1.5 py-0.5 rounded-sm shrink-0">${s.pct}%</span>
               </div>
-              <div class="w-full h-1.5 bg-[#E5E5E5] rounded-full overflow-hidden">
-                <div class="h-full bg-[#EE4D2D]" style="width:${s.pct}%"></div>
-              </div>
+              <div class="w-full h-1.5 bg-[#E5E5E5] rounded-full overflow-hidden"><div class="h-full bg-[#EE4D2D]" style="width:${s.pct}%"></div></div>
               <p class="text-[10px] text-[#757575]">${s.count} dari ${totalOrders} order · Rata² argo ${formatRp(s.avg)}</p>
             </button>
           `).join("")
@@ -940,17 +1136,14 @@
         })
         .sort((a, b) => b.pct - a.pct || b.count - a.count);
 
-      const merchantListEl = document.getElementById("merchant-list");
-      merchantListEl.innerHTML = mRows.length
+      document.getElementById("merchant-list").innerHTML = mRows.length
         ? mRows.map((m) => `
             <button type="button" onclick="focusMerchant('${m.name.replaceAll("'", "\\'")}', '${(m.lastSpot || "").replaceAll("'", "\\'")}')" class="sp-muted w-full text-left p-2.5 rounded-sm bg-[#FAFAFA] border border-[#EFEFEF] space-y-1">
               <div class="flex justify-between items-center text-xs">
                 <span class="font-extrabold truncate">${m.name}</span>
                 <span class="text-[10px] font-black bg-[#FFF2EE] text-[#EE4D2D] px-1.5 py-0.5 rounded-sm shrink-0">${m.pct}%</span>
               </div>
-              <div class="w-full h-1.5 bg-[#E5E5E5] rounded-full overflow-hidden">
-                <div class="h-full bg-[#FF6633]" style="width:${m.pct}%"></div>
-              </div>
+              <div class="w-full h-1.5 bg-[#E5E5E5] rounded-full overflow-hidden"><div class="h-full bg-[#FF6633]" style="width:${m.pct}%"></div></div>
               <p class="text-[10px] text-[#757575]">${m.count} order · Rata² ${formatRp(m.avg)}${m.lastSpot ? ` · Spot: ${m.lastSpot}` : ""}</p>
             </button>
           `).join("")
@@ -965,15 +1158,26 @@
       const dayEntries = allEntries.filter((x) => x.date === targetDate);
       const monthEntries = allEntries.filter((x) => String(x.date || "").startsWith(targetMonth));
 
+      const baseDate = new Date(targetDate + "T00:00:00");
+      const cutoff7 = new Date(baseDate);
+      cutoff7.setDate(baseDate.getDate() - 6);
+      const cutoffStr = cutoff7.toISOString().split("T")[0];
+      const weekEntries = allEntries.filter((x) => x.date && x.date >= cutoffStr && x.date <= targetDate);
+
       let sumArgo = 0, sumOps = 0, sumMaint = 0, sumFood = 0;
-      let netCod = 0, netNonTunai = 0;
+      let netCod = 0, netNonTunai = 0, codArgo = 0, nonTunaiArgo = 0;
 
       dayEntries.forEach((x) => {
         const amt = Number(x.amount) || 0;
         const isNonTunai = x.payment === "non_tunai";
         const signed = x.category === "argo" ? amt : -amt;
-        if (isNonTunai) netNonTunai += signed; else netCod += signed;
-
+        if (isNonTunai) {
+          netNonTunai += signed;
+          if (x.category === "argo") nonTunaiArgo += amt;
+        } else {
+          netCod += signed;
+          if (x.category === "argo") codArgo += amt;
+        }
         if (x.category === "argo") sumArgo += amt;
         if (x.category === "ops") sumOps += amt;
         if (x.category === "maint") sumMaint += amt;
@@ -991,6 +1195,19 @@
         ? `${pctTarget}% dari target ${formatRp(targetVal)} (sisa ${formatRp(Math.max(0, targetVal - netPocket))})`
         : "Target belum diatur";
 
+      let wArgo = 0, wOps = 0, wMaint = 0, wFood = 0;
+      weekEntries.forEach((x) => {
+        const amt = Number(x.amount) || 0;
+        if (x.category === "argo") wArgo += amt;
+        if (x.category === "ops") wOps += amt;
+        if (x.category === "maint") wMaint += amt;
+        if (x.category === "food") wFood += amt;
+      });
+      document.getElementById("week-argo").textContent = formatRp(wArgo);
+      document.getElementById("week-motor").textContent = formatRp(wOps + wMaint);
+      document.getElementById("week-food").textContent = formatRp(wFood);
+      document.getElementById("week-pocket").textContent = formatRp(wArgo - wOps - wMaint - wFood);
+
       let mArgo = 0, mOps = 0, mMaint = 0, mFood = 0;
       monthEntries.forEach((x) => {
         const amt = Number(x.amount) || 0;
@@ -1001,16 +1218,8 @@
       });
       const mPocket = mArgo - mOps - mMaint - mFood;
 
-      let allArgo = 0, allMaint = 0;
-      allEntries.forEach((x) => {
-        const amt = Number(x.amount) || 0;
-        if (x.category === "argo") allArgo += amt;
-        if (x.category === "maint") allMaint += amt;
-      });
-
-      const savingToday = Math.round(sumArgo * 0.1);
-      const savingTotal = Math.round(allArgo * 0.1) - allMaint;
-      document.getElementById("strip-saving").textContent = `Celengan 10% · Hari ini: ${formatRp(savingToday)} · Total: ${formatRp(savingTotal)}`;
+      document.getElementById("strip-saving").textContent =
+        `Celengan 10%: COD ${formatRp(Math.round(codArgo * 0.1))} · Non-Tunai ${formatRp(Math.round(nonTunaiArgo * 0.1))}`;
 
       document.getElementById("sum-argo").textContent = formatRp(sumArgo);
       document.getElementById("sum-ops").textContent = formatRp(sumOps);
