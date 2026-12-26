@@ -1,13 +1,13 @@
 {
   "name": "Untung Bersih Ojol",
   "short_name": "UntungOjol",
-  "description": "Catat argo, bensin, perawatan motor, dan makan harian ojol.",
+  "description": "Catat argo, bensin, perawatan motor, makan, dan persentase spot gacor.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f3f4f6",
-  "theme_color": "#059669",
+  "background_color": "#F5F5F5",
+  "theme_color": "#EE4D2D",
   "icons": [
     {
       "src": "/icon.svg",
