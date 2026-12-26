@@ -232,9 +232,9 @@
         </div>
       </section>
 
-      <!-- Riwayat + Chip Filter + Multi-Select -->
-      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
-        <div class="flex items-center justify-between gap-2 mb-2">
+      <!-- Riwayat + Search + Filter Kategori + Chip Bayar + Multi-Select -->
+      <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
           <h3 class="text-xs font-extrabold">Riwayat Transaksi</h3>
           <div class="flex items-center gap-1.5">
             <button type="button" id="btn-toggle-select" class="text-[10px] font-extrabold px-2 py-0.5 rounded-sm border border-[#EE4D2D] text-[#EE4D2D] bg-[#FFF2EE]">Pilih</button>
@@ -242,13 +242,25 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-1.5 mb-2" id="pay-chips">
+        <div class="grid grid-cols-3 gap-1.5">
+          <input type="search" id="tx-search" placeholder="Cari merchant/spot/catatan..."
+            class="col-span-2 text-[11px] border border-[#DCDCDC] rounded-sm px-2.5 py-1.5" />
+          <select id="cat-filter" class="text-[10px] font-bold border border-[#DCDCDC] rounded-sm px-1.5 py-1.5">
+            <option value="all">Semua Kat</option>
+            <option value="argo">Argo</option>
+            <option value="ops">Ops</option>
+            <option value="maint">Perawatan</option>
+            <option value="food">Makan</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" id="pay-chips">
           <button type="button" data-pay="all" class="chip-btn text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#EE4D2D] text-white">Semua</button>
           <button type="button" data-pay="cod" class="chip-btn text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#F5F5F5] text-[#555555]">COD</button>
           <button type="button" data-pay="non_tunai" class="chip-btn text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#F5F5F5] text-[#555555]">Non-Tunai</button>
         </div>
 
-        <div id="bulk-bar" class="hidden mb-2 p-2 rounded-sm bg-[#FFF2EE] border border-[#EE4D2D]/25 flex items-center justify-between gap-2">
+        <div id="bulk-bar" class="hidden p-2 rounded-sm bg-[#FFF2EE] border border-[#EE4D2D]/25 flex items-center justify-between gap-2">
           <label class="flex items-center gap-1.5 text-[11px] font-bold text-[#222222] cursor-pointer">
             <input type="checkbox" id="select-all-tx" class="w-4 h-4 accent-[#EE4D2D]" />
             <span>Pilih Semua</span>
@@ -344,7 +356,6 @@
 
     <!-- TAB 3: SPOT GACOR & KOORDINAT -->
     <div id="tab-spots" class="tab-panel space-y-2.5">
-      <!-- Form Input Koordinat Spot -->
       <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <h4 class="text-xs font-extrabold">Input / Pin Koordinat Spot Gacor</h4>
@@ -378,7 +389,6 @@
         </div>
       </section>
 
-      <!-- Peta -->
       <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -420,7 +430,6 @@
         </div>
       </section>
 
-      <!-- Kelola Master -->
       <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3 space-y-2">
         <div class="flex items-center justify-between">
           <h4 class="text-xs font-extrabold">Kelola Master Spot &amp; Merchant</h4>
@@ -564,6 +573,8 @@
     let selectedCat = "argo";
     let selectedPay = "cod";
     let payFilter = "all";
+    let catFilter = "all";
+    let searchQuery = "";
     let userCoords = null;
     let userMarker = null;
     let draftPin = null;
@@ -584,7 +595,6 @@
     const statusDot = document.getElementById("status-dot");
     const dateInput = document.getElementById("filter-date");
 
-    // Local YYYY-MM-DD (anti geser timezone WIB)
     function localDateStr(d = new Date()) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -627,7 +637,6 @@
       food:  { label: "Makan / Pribadi", color: "text-rose-600", badge: "bg-rose-50 text-rose-700", sign: "-" }
     };
 
-    // Pay Filter Chips
     const payChips = document.querySelectorAll("#pay-chips button");
     function paintPayChips() {
       payChips.forEach((b) => {
@@ -644,7 +653,6 @@
       render();
     }));
 
-    // Trash / Undo
     function getTrash() {
       try { return JSON.parse(localStorage.getItem(TRASH_KEY) || "[]"); } catch { return []; }
     }
@@ -697,7 +705,7 @@
     });
     renderTrash();
 
-    // Outbox
+    // Outbox + Deduplikasi id pada update/delete
     function getOutbox() {
       try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch { return []; }
     }
@@ -708,7 +716,14 @@
       btn.classList.toggle("hidden", arr.length === 0);
     }
     function enqueueOutbox(job) {
-      const q = getOutbox();
+      let q = getOutbox();
+      if (job.id && (job.op === "delete" || job.op === "update")) {
+        if (job.op === "delete") {
+          q = q.filter((x) => !(x.id === job.id && (x.op === "update" || x.op === "delete")));
+        } else {
+          q = q.filter((x) => !(x.id === job.id && x.op === "update"));
+        }
+      }
       q.push({ ...job, queuedAt: Date.now() });
       setOutbox(q);
     }
@@ -743,7 +758,6 @@
     window.addEventListener("online", flushOutbox);
     setOutbox(getOutbox());
 
-    // Multi-select
     function updateBulkUI() {
       bulkBar.classList.toggle("hidden", !selectMode);
       btnToggleSelect.textContent = selectMode ? "Selesai" : "Pilih";
@@ -901,6 +915,12 @@
       }
     });
 
+    window.deleteSpotPin = async (key) => {
+      if (!key || !confirm("Hapus pin spot ini?")) return;
+      await remove(ref(db, `${SPOT_AUTO_PATH}/${key}`));
+      showToast("Pin spot dihapus");
+    };
+
     async function syncMasterAuto(payload) {
       if (payload.merchant) {
         const mKey = slugKey(payload.merchant);
@@ -960,6 +980,7 @@
       refreshMasterSelect();
     }
 
+    // Kelola Master + Sinkron ke Riwayat Lama
     const masterTypeEl = document.getElementById("master-type");
     const masterSourceEl = document.getElementById("master-source");
     function refreshMasterSelect() {
@@ -975,13 +996,24 @@
       const oldKey = masterSourceEl.value;
       const newName = document.getElementById("master-rename").value.trim();
       if (!oldKey || !newName) return showToast("Pilih item & isi nama baru");
+
       const newKey = slugKey(newName);
       const path = type === "spot" ? SPOT_AUTO_PATH : MERCHANT_AUTO_PATH;
-      const srcObj = type === "spot" ? autoSpots[oldKey] : autoMerchants[oldKey];
-      await set(ref(db, `${path}/${newKey}`), { ...(srcObj || {}), name: newName, lastSeen: Date.now() });
+      const mapObj = type === "spot" ? autoSpots : autoMerchants;
+      const oldName = mapObj[oldKey]?.name || "";
+      const srcObj = mapObj[oldKey] || {};
+
+      await set(ref(db, `${path}/${newKey}`), { ...srcObj, name: newName, lastSeen: Date.now() });
       if (oldKey !== newKey) await remove(ref(db, `${path}/${oldKey}`));
+
+      const field = type === "spot" ? "spot" : "merchant";
+      const targets = allEntries.filter((x) => x[field] && (slugKey(x[field]) === oldKey || x[field] === oldName));
+      for (const tx of targets) {
+        await update(ref(db, `${TX_PATH}/${tx.id}`), { [field]: newName }).catch(() => {});
+      }
+
       document.getElementById("master-rename").value = "";
-      showToast("Master digabung!");
+      showToast(`Master digabung (${targets.length} tx diperbarui)`);
     });
     document.getElementById("btn-master-del").addEventListener("click", async () => {
       const type = masterTypeEl.value;
@@ -1145,10 +1177,16 @@
     document.getElementById("btn-reset-filter").addEventListener("click", () => {
       dateInput.value = localDateStr();
       payFilter = "all";
+      catFilter = "all";
+      searchQuery = "";
+      document.getElementById("cat-filter").value = "all";
+      document.getElementById("tx-search").value = "";
       paintPayChips();
       selectedIds.clear();
       render();
     });
+    document.getElementById("cat-filter").addEventListener("change", (e) => { catFilter = e.target.value; selectedIds.clear(); render(); });
+    document.getElementById("tx-search").addEventListener("input", (e) => { searchQuery = e.target.value.trim().toLowerCase(); render(); });
     dateInput.addEventListener("change", () => { selectedIds.clear(); render(); });
     document.getElementById("pct-scope").addEventListener("change", renderAnalytics);
     document.getElementById("spot-slot-filter").addEventListener("change", renderAnalytics);
@@ -1193,7 +1231,6 @@
         spotStats[sKey].total += Number(x.amount) || 0;
       });
 
-      // Tampilkan juga spot yang sudah di-pin manual walau belum ada order
       Object.entries(autoSpots).forEach(([k, meta]) => {
         if (!spotStats[k] && k !== "umum") {
           spotStats[k] = { key: k, name: meta.name || k, count: 0, total: 0 };
@@ -1213,7 +1250,15 @@
       markersLayer.clearLayers();
       spotRows.forEach((s, i) => {
         if (s.key === "umum") return;
-        L.marker([s.lat, s.lng]).bindPopup(`<b>#${i + 1} ${s.name}</b><br/>${s.pct}% (${s.count}/${totalOrders}) · Rata² ${formatRp(s.avg)}`).addTo(markersLayer);
+        const safeName = s.name.replaceAll("'", "\\'");
+        const popupHtml = `
+          <div style="font-size:11px;line-height:1.4">
+            <b>#${i + 1} ${s.name}</b><br/>
+            ${s.pct}% (${s.count}/${totalOrders}) · Rata² ${formatRp(s.avg)}<br/>
+            <button type="button" onclick="window.focusSpot('${safeName}', ${s.lat}, ${s.lng})" style="margin-top:4px;background:#EE4D2D;color:#fff;border:0;padding:2px 6px;border-radius:2px;font-weight:700">Pakai Spot</button>
+            <button type="button" onclick="window.deleteSpotPin('${s.key}')" style="margin-top:4px;margin-left:4px;background:#e11d48;color:#fff;border:0;padding:2px 6px;border-radius:2px;font-weight:700">Hapus Pin</button>
+          </div>`;
+        L.marker([s.lat, s.lng]).bindPopup(popupHtml).addTo(markersLayer);
       });
 
       document.getElementById("spot-list").innerHTML = spotRows.length
@@ -1292,7 +1337,6 @@
 
       document.getElementById("day-orders-badge").textContent = `${orderCountDay} ORDER`;
 
-      // Rasio COD vs Non-Tunai
       const totalArgoPay = codArgo + nonTunaiArgo;
       const codPct = totalArgoPay > 0 ? Math.round((codArgo / totalArgoPay) * 100) : 50;
       const ntPct = totalArgoPay > 0 ? 100 - codPct : 50;
@@ -1301,7 +1345,6 @@
       document.getElementById("ratio-cod-bar").style.width = `${codPct}%`;
       document.getElementById("ratio-nt-bar").style.width = `${ntPct}%`;
 
-      // Target Progress Dinamis
       const targetVal = Math.max(0, parseInt(localStorage.getItem("sp_target") || "150000", 10) || 0);
       const pctTarget = targetVal > 0 ? Math.min(100, Math.max(0, Math.round((netPocket / targetVal) * 100))) : 0;
       const tBar = document.getElementById("target-bar");
@@ -1312,7 +1355,6 @@
         ? `${pctTarget}% dari target ${formatRp(targetVal)} (sisa ${formatRp(Math.max(0, targetVal - netPocket))})`
         : "Target belum diatur";
 
-      // Rekap 7 Hari + Sparkline Bar
       const baseDate = new Date(targetDate + "T00:00:00");
       const weekBars = [];
       let wArgo = 0, wOps = 0, wMaint = 0, wFood = 0;
@@ -1383,7 +1425,15 @@
       mPocketEl.textContent = formatRp(mPocket);
       mPocketEl.className = "text-xs font-black " + (mPocket >= 0 ? "text-[#EE4D2D]" : "text-rose-600");
 
-      const visibleEntries = dayEntries.filter((x) => payFilter === "all" || (x.payment || "cod") === payFilter);
+      const visibleEntries = dayEntries.filter((x) => {
+        if (payFilter !== "all" && (x.payment || "cod") !== payFilter) return false;
+        if (catFilter !== "all" && x.category !== catFilter) return false;
+        if (searchQuery) {
+          const hay = `${x.merchant || ""} ${x.spot || ""} ${x.note || ""}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
       lastVisibleIds = visibleEntries.map((x) => x.id);
       document.getElementById("tx-count").textContent = visibleEntries.length + " item";
       updateBulkUI();
