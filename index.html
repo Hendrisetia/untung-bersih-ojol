@@ -10,15 +10,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="UntungOjol" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background-color: #f3f4f6; }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 20px); }
+    #spot-map { height: 220px; border-radius: 0.75rem; z-index: 1; }
   </style>
 </head>
 <body class="text-slate-800 safe-bottom">
 
   <!-- Header -->
-  <header class="bg-emerald-600 text-white p-4 shadow-md sticky top-0 z-10">
+  <header class="bg-emerald-600 text-white p-4 shadow-md sticky top-0 z-20">
     <div class="max-w-md mx-auto flex justify-between items-center gap-2">
       <div class="min-w-0">
         <h1 class="text-lg font-bold tracking-tight truncate">Untung Bersih Ojol</h1>
@@ -125,10 +128,18 @@
           <button type="button" data-cat="food" class="cat-btn py-2 px-3 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600">- Makan / Pribadi</button>
         </div>
 
-        <div>
-          <label class="text-xs text-slate-500">Nominal (Rp)</label>
-          <input type="number" id="tx-amount" inputmode="numeric" required placeholder="Contoh: 25000"
-            class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-300 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-slate-500">Nominal (Rp)</label>
+            <input type="number" id="tx-amount" inputmode="numeric" required placeholder="25000"
+              class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-300 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-500">Spot Gacor (opsional)</label>
+            <select id="tx-spot" class="w-full mt-1 px-2.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="">— Tanpa Spot —</option>
+            </select>
+          </div>
         </div>
 
         <div>
@@ -142,6 +153,50 @@
           Simpan Catatan
         </button>
       </form>
+    </section>
+
+    <!-- Fitur Spot Gacor -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="text-sm font-bold text-slate-800">Spot Gacor</h3>
+          <p class="text-[11px] text-slate-400">Ranking otomatis dari rata-rata argo &amp; peta OSM</p>
+        </div>
+        <select id="spot-slot-filter" class="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-slate-50">
+          <option value="all">Semua Jam</option>
+          <option value="Pagi">Pagi</option>
+          <option value="Siang">Siang</option>
+          <option value="Malam">Malam</option>
+        </select>
+      </div>
+
+      <div id="spot-map"></div>
+
+      <form id="spot-form" class="space-y-2 pt-1">
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="spot-name" required placeholder="Nama spot (mis. Pasar Weleri)"
+            class="px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <select id="spot-slot" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="Pagi">Jam Pagi</option>
+            <option value="Siang">Jam Siang</option>
+            <option value="Malam">Jam Malam</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="spot-coords" readonly placeholder="Tap peta atau pakai GPS"
+            class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-[11px] text-slate-600" />
+          <button type="button" id="btn-gps" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold shrink-0">
+            GPS
+          </button>
+          <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">
+            + Spot
+          </button>
+        </div>
+      </form>
+
+      <div id="spot-list" class="space-y-2">
+        <p class="text-xs text-slate-400 text-center py-2">Belum ada spot tersimpan.</p>
+      </div>
     </section>
 
     <!-- Riwayat -->
@@ -162,7 +217,6 @@
     import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
     import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // Service Worker & Tombol Install PWA
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -184,7 +238,6 @@
       btnInstall.classList.add("hidden");
     });
 
-    // Firebase Config
     const firebaseConfig = {
       apiKey: "AIzaSyCvPTmdFogmGtopwHKD-cXYsz_hDC_6qPA",
       authDomain: "ojol-profit-tracker.firebaseapp.com",
@@ -196,15 +249,20 @@
       measurementId: "G-YB79ZMCE9B"
     };
 
-    const DB_PATH = "untung_bersih_ojol";
+    const TX_PATH = "untung_bersih_ojol";
+    const SPOT_PATH = "spot_gacor";
+
     const app = initializeApp(firebaseConfig);
     isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
 
     const db = getDatabase(app);
-    const txRef = ref(db, DB_PATH);
+    const txRef = ref(db, TX_PATH);
+    const spotRef = ref(db, SPOT_PATH);
 
     let allEntries = [];
+    let allSpots = [];
     let selectedCat = "argo";
+    let pickedCoords = null;
 
     const statusEl = document.getElementById("status-db");
     const dateInput = document.getElementById("filter-date");
@@ -220,15 +278,47 @@
       food:  { label: "Makan / Pribadi", color: "text-rose-600", badge: "bg-rose-50 text-rose-700", sign: "-" }
     };
 
+    // Leaflet Map (default Weleri, Kendal)
+    const map = L.map("spot-map").setView([-6.974, 110.072], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OSM"
+    }).addTo(map);
+    const markersLayer = L.layerGroup().addTo(map);
+    let pickMarker = null;
+
+    map.on("click", (e) => {
+      pickedCoords = { lat: Number(e.latlng.lat.toFixed(6)), lng: Number(e.latlng.lng.toFixed(6)) };
+      document.getElementById("spot-coords").value = `${pickedCoords.lat}, ${pickedCoords.lng}`;
+      if (pickMarker) map.removeLayer(pickMarker);
+      pickMarker = L.circleMarker([pickedCoords.lat, pickedCoords.lng], { radius: 7, color: "#059669", fillOpacity: 0.8 }).addTo(map);
+    });
+
+    document.getElementById("btn-gps").addEventListener("click", () => {
+      if (!navigator.geolocation) return alert("GPS tidak didukung browser ini.");
+      navigator.geolocation.getCurrentPosition((pos) => {
+        pickedCoords = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
+        document.getElementById("spot-coords").value = `${pickedCoords.lat}, ${pickedCoords.lng}`;
+        map.setView([pickedCoords.lat, pickedCoords.lng], 15);
+        if (pickMarker) map.removeLayer(pickMarker);
+        pickMarker = L.circleMarker([pickedCoords.lat, pickedCoords.lng], { radius: 7, color: "#059669", fillOpacity: 0.8 }).addTo(map);
+      }, () => alert("Gagal mengambil lokasi GPS."));
+    });
+
     statusEl.textContent = "Terhubung: ojol-profit-tracker";
 
-    onValue(txRef, (snapshot) => {
-      const data = snapshot.val() || {};
+    onValue(txRef, (snap) => {
+      const data = snap.val() || {};
       allEntries = Object.entries(data).map(([id, val]) => ({ id, ...val }));
       allEntries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       render();
     }, (err) => {
       statusEl.textContent = "Error DB: " + err.message;
+    });
+
+    onValue(spotRef, (snap) => {
+      const data = snap.val() || {};
+      allSpots = Object.entries(data).map(([id, val]) => ({ id, ...val }));
+      renderSpots();
     });
 
     document.querySelectorAll(".cat-btn").forEach((btn) => {
@@ -251,6 +341,7 @@
       e.preventDefault();
       const amount = parseInt(document.getElementById("tx-amount").value, 10);
       const note = document.getElementById("tx-note").value.trim();
+      const spot = document.getElementById("tx-spot").value;
       const date = dateInput.value || todayStr;
       if (!amount || amount <= 0) return;
 
@@ -258,6 +349,7 @@
         date,
         category: selectedCat,
         amount,
+        spot: spot || null,
         note: note || catMeta[selectedCat].label,
         createdAt: Date.now()
       });
@@ -265,17 +357,46 @@
       document.getElementById("tx-note").value = "";
     });
 
+    document.getElementById("spot-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("spot-name").value.trim();
+      const slot = document.getElementById("spot-slot").value;
+      if (!name) return;
+
+      await push(spotRef, {
+        name,
+        slot,
+        lat: pickedCoords ? pickedCoords.lat : -6.974,
+        lng: pickedCoords ? pickedCoords.lng : 110.072,
+        createdAt: Date.now()
+      });
+      document.getElementById("spot-name").value = "";
+    });
+
     window.deleteEntry = async (id) => {
       if (!confirm("Hapus catatan ini?")) return;
-      await remove(ref(db, `${DB_PATH}/${id}`));
+      await remove(ref(db, `${TX_PATH}/${id}`));
     };
+
+    window.deleteSpot = async (id) => {
+      if (!confirm("Hapus spot ini?")) return;
+      await remove(ref(db, `${SPOT_PATH}/${id}`));
+    };
+
+    window.selectSpotForTx = (name, lat, lng) => {
+      document.getElementById("tx-spot").value = name;
+      map.setView([lat, lng], 15);
+    };
+
+    document.getElementById("spot-slot-filter").addEventListener("change", renderSpots);
 
     document.getElementById("btn-export-csv").addEventListener("click", () => {
       if (!allEntries.length) return alert("Belum ada data untuk di-export.");
-      const rows = [["id", "date", "category", "amount", "note"]];
+      const rows = [["id", "date", "category", "spot", "amount", "note"]];
       allEntries.forEach((x) => {
         const safeNote = `"${String(x.note || "").replaceAll('"', '""')}"`;
-        rows.push([x.id, x.date, x.category, x.amount, safeNote]);
+        const safeSpot = `"${String(x.spot || "").replaceAll('"', '""')}"`;
+        rows.push([x.id, x.date, x.category, safeSpot, x.amount, safeNote]);
       });
       const csv = rows.map((r) => r.join(",")).join("\n");
       const a = document.createElement("a");
@@ -285,6 +406,61 @@
     });
 
     dateInput.addEventListener("change", render);
+
+    function renderSpots() {
+      const slotFilter = document.getElementById("spot-slot-filter").value;
+      const selectEl = document.getElementById("tx-spot");
+      const currentVal = selectEl.value;
+      selectEl.innerHTML = `<option value="">— Tanpa Spot —</option>` + allSpots
+        .map((s) => `<option value="${s.name}">${s.name} (${s.slot})</option>`)
+        .join("");
+      if (currentVal) selectEl.value = currentVal;
+
+      const stats = {};
+      allEntries.forEach((x) => {
+        if (x.category === "argo" && x.spot) {
+          stats[x.spot] = stats[x.spot] || { total: 0, count: 0 };
+          stats[x.spot].total += Number(x.amount) || 0;
+          stats[x.spot].count += 1;
+        }
+      });
+
+      const filtered = allSpots
+        .filter((s) => slotFilter === "all" || s.slot === slotFilter)
+        .map((s) => {
+          const st = stats[s.name] || { total: 0, count: 0 };
+          const avg = st.count ? Math.round(st.total / st.count) : 0;
+          return { ...s, avg, count: st.count };
+        })
+        .sort((a, b) => b.avg - a.avg || b.count - a.count);
+
+      markersLayer.clearLayers();
+      filtered.forEach((s, idx) => {
+        L.marker([s.lat || -6.974, s.lng || 110.072])
+          .bindPopup(`<b>#${idx + 1} ${s.name}</b><br/>${s.slot} · Rata² ${formatRp(s.avg)}`)
+          .addTo(markersLayer);
+      });
+
+      const listEl = document.getElementById("spot-list");
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">Belum ada spot tersimpan.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((s, idx) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 gap-2">
+          <button type="button" onclick="selectSpotForTx('${s.name.replaceAll("'", "\\'")}', ${s.lat || -6.974}, ${s.lng || 110.072})" class="text-left min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">#${idx + 1}</span>
+              <span class="text-xs font-bold text-slate-800 truncate">${s.name}</span>
+              <span class="text-[10px] text-slate-400">${s.slot}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Rata² argo: <strong class="text-emerald-700">${formatRp(s.avg)}</strong> (${s.count} order)</p>
+          </button>
+          <button type="button" onclick="deleteSpot('${s.id}')" class="text-xs text-slate-400 hover:text-rose-600 px-1">✕</button>
+        </div>
+      `).join("");
+    }
 
     function render() {
       const targetDate = dateInput.value || todayStr;
@@ -345,17 +521,20 @@
       const listEl = document.getElementById("tx-list");
       if (dayEntries.length === 0) {
         listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Belum ada catatan di tanggal ini.</p>`;
+        renderSpots();
         return;
       }
 
       listEl.innerHTML = dayEntries.map((item) => {
         const meta = catMeta[item.category] || catMeta.ops;
         const time = item.createdAt ? new Date(item.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
+        const spotBadge = item.spot ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">${item.spot}</span>` : "";
         return `
           <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${meta.badge}">${meta.label}</span>
+                ${spotBadge}
                 <span class="text-[10px] text-slate-400">${time}</span>
               </div>
               <p class="text-xs font-medium text-slate-700 truncate mt-1">${item.note}</p>
@@ -367,6 +546,8 @@
           </div>
         `;
       }).join("");
+
+      renderSpots();
     }
   </script>
 </body>
