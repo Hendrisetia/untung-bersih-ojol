@@ -167,7 +167,7 @@
       </section>
 
       <section class="sp-card bg-white rounded-md border border-[#EAEAEA] p-3">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center justify-between gap-2 mb-2">
           <h3 class="text-xs font-extrabold">Riwayat Transaksi</h3>
           <div class="flex items-center gap-1.5">
             <select id="pay-filter" class="text-[10px] font-bold px-2 py-0.5 rounded-sm border border-[#DCDCDC]">
@@ -175,9 +175,29 @@
               <option value="cod">COD</option>
               <option value="non_tunai">Non-Tunai</option>
             </select>
+            <button type="button" id="btn-toggle-select" class="text-[10px] font-extrabold px-2 py-0.5 rounded-sm border border-[#EE4D2D] text-[#EE4D2D] bg-[#FFF2EE]">
+              Pilih
+            </button>
             <span id="tx-count" class="text-[10px] font-bold text-[#EE4D2D] bg-[#FFF2EE] px-2 py-0.5 rounded-sm">0 item</span>
           </div>
         </div>
+
+        <div id="bulk-bar" class="hidden mb-2 p-2 rounded-sm bg-[#FFF2EE] border border-[#EE4D2D]/25 flex items-center justify-between gap-2">
+          <label class="flex items-center gap-1.5 text-[11px] font-bold text-[#222222] cursor-pointer">
+            <input type="checkbox" id="select-all-tx" class="w-4 h-4 accent-[#EE4D2D]" />
+            <span>Pilih Semua</span>
+          </label>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-delete-selected" disabled
+              class="text-[10px] font-extrabold bg-rose-600 disabled:opacity-40 text-white px-2.5 py-1 rounded-sm">
+              Hapus (<span id="selected-count">0</span>)
+            </button>
+            <button type="button" id="btn-cancel-select" class="text-[10px] font-bold text-[#555555] px-1.5 py-1">
+              Batal
+            </button>
+          </div>
+        </div>
+
         <div id="tx-list" class="space-y-2">
           <p class="text-xs text-[#888888] text-center py-5">Belum ada catatan di tanggal ini.</p>
         </div>
@@ -426,11 +446,23 @@
     let isSaving = false;
     let isFlushing = false;
 
+    // Multi-select state
+    let selectMode = false;
+    let selectedIds = new Set();
+    let isDeleting = false;
+    let lastVisibleIds = [];
+
     const statusEl = document.getElementById("status-db");
     const statusDot = document.getElementById("status-dot");
     const dateInput = document.getElementById("filter-date");
     const todayStr = new Date().toISOString().split("T")[0];
     dateInput.value = todayStr;
+
+    const btnToggleSelect = document.getElementById("btn-toggle-select");
+    const bulkBar = document.getElementById("bulk-bar");
+    const selectAllTx = document.getElementById("select-all-tx");
+    const btnDeleteSelected = document.getElementById("btn-delete-selected");
+    const btnCancelSelect = document.getElementById("btn-cancel-select");
 
     const formatRp = (n) => "Rp " + (Number(n) || 0).toLocaleString("id-ID");
     const slugKey = (s) => {
@@ -458,6 +490,75 @@
       maint: { label: "Perawatan Motor", color: "text-amber-700", badge: "bg-amber-50 text-amber-800", sign: "-" },
       food:  { label: "Makan / Pribadi", color: "text-rose-600", badge: "bg-rose-50 text-rose-700", sign: "-" }
     };
+
+    function updateBulkUI() {
+      bulkBar.classList.toggle("hidden", !selectMode);
+      btnToggleSelect.textContent = selectMode ? "Selesai" : "Pilih";
+      document.getElementById("selected-count").textContent = String(selectedIds.size);
+      btnDeleteSelected.disabled = selectedIds.size === 0 || isDeleting;
+      selectAllTx.checked = lastVisibleIds.length > 0 && lastVisibleIds.every((id) => selectedIds.has(id));
+    }
+
+    function exitSelectMode() {
+      selectMode = false;
+      selectedIds.clear();
+      updateBulkUI();
+    }
+
+    btnToggleSelect.addEventListener("click", () => {
+      selectMode = !selectMode;
+      if (!selectMode) selectedIds.clear();
+      updateBulkUI();
+      render();
+    });
+
+    btnCancelSelect.addEventListener("click", () => {
+      exitSelectMode();
+      render();
+    });
+
+    selectAllTx.addEventListener("change", (e) => {
+      if (e.target.checked) {
+        lastVisibleIds.forEach((id) => selectedIds.add(id));
+      } else {
+        lastVisibleIds.forEach((id) => selectedIds.delete(id));
+      }
+      updateBulkUI();
+      render();
+    });
+
+    window.toggleSelectTx = (id) => {
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      updateBulkUI();
+    };
+
+    btnDeleteSelected.addEventListener("click", async () => {
+      if (isDeleting || selectedIds.size === 0) return;
+      const ids = Array.from(selectedIds);
+      const label = ids.length === lastVisibleIds.length && ids.length > 1
+        ? `Hapus SEMUA ${ids.length} transaksi yang tampil?`
+        : `Hapus ${ids.length} transaksi terpilih?`;
+      if (!confirm(label)) return;
+
+      isDeleting = true;
+      updateBulkUI();
+      btnDeleteSelected.textContent = "Menghapus...";
+
+      try {
+        for (const id of ids) {
+          await remove(ref(db, `${TX_PATH}/${id}`));
+        }
+        showToast(`${ids.length} catatan dihapus`);
+        exitSelectMode();
+      } catch (err) {
+        showToast("Gagal hapus: " + err.message);
+      } finally {
+        isDeleting = false;
+        btnDeleteSelected.innerHTML = `Hapus (<span id="selected-count">0</span>)`;
+        updateBulkUI();
+      }
+    });
 
     function getOutbox() {
       try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch { return []; }
@@ -543,7 +644,6 @@
     }
     document.getElementById("btn-refresh-gps").addEventListener("click", captureGps);
 
-    // Pasang listener Firebase tepat sekali
     function initListeners() {
       if (isListening) return;
       isListening = true;
@@ -554,6 +654,8 @@
         const data = snap.val() || {};
         allEntries = Object.entries(data).map(([id, val]) => ({ id, ...val }));
         allEntries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const liveIds = new Set(allEntries.map((x) => x.id));
+        selectedIds.forEach((id) => { if (!liveIds.has(id)) selectedIds.delete(id); });
         render();
         if (getOutbox().length) flushOutbox();
       }, (err) => {
@@ -720,6 +822,7 @@
     window.deleteEntry = async (id) => {
       if (!confirm("Hapus catatan ini?")) return;
       await remove(ref(db, `${TX_PATH}/${id}`));
+      selectedIds.delete(id);
       showToast("Catatan dihapus");
     };
 
@@ -736,7 +839,10 @@
       showToast(`Merchant "${name}" dipilih`);
     };
 
-    document.getElementById("pay-filter").addEventListener("change", render);
+    document.getElementById("pay-filter").addEventListener("change", () => {
+      selectedIds.clear();
+      render();
+    });
     document.getElementById("pct-scope").addEventListener("change", renderAnalytics);
     document.getElementById("spot-slot-filter").addEventListener("change", renderAnalytics);
 
@@ -754,7 +860,10 @@
       showToast("CSV diunduh");
     });
 
-    dateInput.addEventListener("change", render);
+    dateInput.addEventListener("change", () => {
+      selectedIds.clear();
+      render();
+    });
 
     function renderAnalytics() {
       const targetDate = dateInput.value || todayStr;
@@ -926,7 +1035,9 @@
       mPocketEl.className = "text-xs font-black " + (mPocket >= 0 ? "text-[#EE4D2D]" : "text-rose-600");
 
       const visibleEntries = dayEntries.filter((x) => payFilter === "all" || (x.payment || "cod") === payFilter);
+      lastVisibleIds = visibleEntries.map((x) => x.id);
       document.getElementById("tx-count").textContent = visibleEntries.length + " item";
+      updateBulkUI();
 
       const listEl = document.getElementById("tx-list");
       if (visibleEntries.length === 0) {
@@ -941,17 +1052,24 @@
         const time = item.createdAt ? new Date(item.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
         const mBadge = item.merchant ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-[#FFF2EE] text-[#EE4D2D]">${item.merchant}</span>` : "";
         const sBadge = item.spot ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-200/80 text-slate-700">${item.spot}</span>` : "";
+        const checkedAttr = selectedIds.has(item.id) ? "checked" : "";
+        const checkboxHtml = selectMode
+          ? `<input type="checkbox" ${checkedAttr} onchange="toggleSelectTx('${item.id}')" class="w-4 h-4 accent-[#EE4D2D] shrink-0 cursor-pointer" />`
+          : "";
         return `
           <div class="sp-muted flex items-center justify-between p-2.5 rounded-sm bg-[#FAFAFA] border border-[#EFEFEF] gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1 flex-wrap">
-                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm ${meta.badge}">${meta.label}</span>
-                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-800 text-white">${payLabel}</span>
-                ${mBadge}
-                ${sBadge}
-                <span class="text-[9px] text-[#999999]">${time}</span>
+            <div class="flex items-center gap-2 min-w-0">
+              ${checkboxHtml}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm ${meta.badge}">${meta.label}</span>
+                  <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-800 text-white">${payLabel}</span>
+                  ${mBadge}
+                  ${sBadge}
+                  <span class="text-[9px] text-[#999999]">${time}</span>
+                </div>
+                <p class="text-xs font-semibold truncate mt-1">${item.note}</p>
               </div>
-              <p class="text-xs font-semibold truncate mt-1">${item.note}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-xs font-black ${meta.color}">${meta.sign}${formatRp(item.amount)}</span>
